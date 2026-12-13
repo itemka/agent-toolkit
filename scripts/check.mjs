@@ -89,12 +89,12 @@ const dirNames = (relativePath) =>
   listDir(relativePath)
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
-    .sort();
+    .toSorted();
 const stems = (relativePath, extension) =>
   listDir(relativePath)
     .filter((entry) => entry.isFile() && entry.name.endsWith(extension))
     .map((entry) => entry.name.slice(0, -extension.length))
-    .sort();
+    .toSorted();
 
 const walk = (relativePath) =>
   listDir(relativePath).flatMap((entry) => {
@@ -262,7 +262,7 @@ const checkClaudeRole = (report, role) => {
   const { body, fields, problem } = readFrontmatter(file);
   if (problem !== undefined) {
     report(`${file}: ${problem}`);
-    return undefined;
+    return;
   }
   if (fields.name !== `${ROLE_PREFIX}${role}`)
     report(`${file}: \`name\` must be \`${ROLE_PREFIX}${role}\``);
@@ -300,7 +300,7 @@ const checkCodexRole = (report, role) => {
     toml = parseToml(read(file));
   } catch (error) {
     report(`${file}: invalid TOML: ${error.message.split('\n')[0]}`);
-    return undefined;
+    return;
   }
   if (toml.name !== `${ROLE_PREFIX}${role}`)
     report(`${file}: \`name\` must be \`${ROLE_PREFIX}${role}\``);
@@ -373,10 +373,13 @@ const linkProblem = (file, target) => {
   const resolved = linkPath === '' ? file : path.posix.join(path.posix.dirname(file), linkPath);
   if (resolved === '..' || resolved.startsWith('../')) return 'points outside the repository';
   if (!exists(resolved)) return 'target does not exist';
-  if (fragment !== '' && resolved.endsWith('.md') && statSync(path.join(ROOT, resolved)).isFile()) {
-    if (!headingSlugs(read(resolved)).has(fragment.toLowerCase()))
-      return `no heading matches #${fragment}`;
-  }
+  if (
+    fragment !== '' &&
+    resolved.endsWith('.md') &&
+    statSync(path.join(ROOT, resolved)).isFile() &&
+    !headingSlugs(read(resolved)).has(fragment.toLowerCase())
+  )
+    return `no heading matches #${fragment}`;
   return null;
 };
 

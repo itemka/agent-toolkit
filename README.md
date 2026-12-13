@@ -37,6 +37,8 @@ npm run build:agents   # rewrite AGENTS.md from rules/
 npm run check          # validate everything below
 npm run format:check   # check formatting with Prettier
 npm run format         # fix formatting with Prettier
+npm run lint           # lint the scripts with ESLint
+npm test               # run the script tests
 ```
 
 `npm run check` verifies:
