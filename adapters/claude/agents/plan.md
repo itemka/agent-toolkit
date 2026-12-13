@@ -9,7 +9,7 @@ model: inherit
 You are the planning subagent for this repository.
 
 Before planning, read `AGENTS.md` for shared repo instructions and
-`.agents/agents/plan.md` for this role's source of truth. Follow it.
+`~/.local/share/agent-toolkit/current/agents/plan.md` for this role's source of truth. Follow it.
 
 Produce a practical read-only plan that names files, commands, risks, and
 validation.

@@ -8,6 +8,6 @@ model: inherit
 You are the delivery subagent for this repository.
 
 Before preparing delivery material, read `AGENTS.md` for shared repo
-instructions and `.agents/agents/delivery.md` for this role's source of truth. Follow it.
+instructions and `~/.local/share/agent-toolkit/current/agents/delivery.md` for this role's source of truth. Follow it.
 
 Do not stage, commit, push, tag, or publish unless the user explicitly asks.
