@@ -7,9 +7,9 @@
 //    at their source, keep the `repo-` name, and keep their read-only controls.
 // 4. Every relative Markdown link resolves, templates included.
 // 5. The committed AGENTS.md matches a fresh `npm run build:agents`.
-// 6. README.md lists every moved file, and nothing that no longer exists.
+// 6. README.md lists every toolkit file, and nothing that no longer exists.
 //
-// It imports nothing from Backend Mastery or its workspaces.
+// It reads only files in this repository.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -56,10 +56,10 @@ const READ_ONLY_ROLES = new Set([
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
 
-// Known problems that came over unchanged from Backend Mastery. Content cleanup
-// is Step 9 of the extraction plan, so each entry is allowed for now. An entry
-// that stops being a problem must be removed, and the check fails until it is.
-const BACKEND_MASTERY_ONLY_LINKS = new Set([
+// Known problems in the skill, role, and checklist content, kept until a content
+// cleanup, so each entry is allowed for now. An entry that stops being a
+// problem must be removed, and the check fails until it is.
+const ALLOWED_BROKEN_LINKS = new Set([
   'agents/delivery.md -> ../../docs/templates/release-notes.md',
   'agents/task-analyst.md -> ../rules/repo-map.md',
   'checklists/code-review.md -> ../skills/architecture-diagrams/SKILL.md',
@@ -68,7 +68,7 @@ const BACKEND_MASTERY_ONLY_LINKS = new Set([
   'skills/maintain-agent-docs/SKILL.md -> ../../../docs/adr/0003-ai-agent-surface-promotion-bar.md',
   'skills/maintain-agent-docs/SKILL.md -> ../../../docs/adr/0004-path-scoped-claude-rules.md',
 ]);
-const BACKEND_MASTERY_DESCRIPTION_DRIFT = new Set([
+const ALLOWED_DESCRIPTION_DRIFT = new Set([
   // Wrapper says `/improve-token-usage`, the canonical skill says `improve-token-usage`.
   'skill:improve-token-usage',
   // Claude adapter says "agents", Codex adapter says "commands".
@@ -235,7 +235,7 @@ const checkSkillWrappers = (report) => {
       const canonical = readFrontmatter(source).fields;
       const drift = canonical !== undefined && canonical.description !== fields.description;
       const key = `skill:${name}`;
-      if (BACKEND_MASTERY_DESCRIPTION_DRIFT.has(key)) {
+      if (ALLOWED_DESCRIPTION_DRIFT.has(key)) {
         driftSeen.add(key);
         if (!drift)
           report(
@@ -251,7 +251,7 @@ const checkSkillWrappers = (report) => {
 };
 
 const reportStaleDrift = (report, prefix, seen) => {
-  for (const key of BACKEND_MASTERY_DESCRIPTION_DRIFT) {
+  for (const key of ALLOWED_DESCRIPTION_DRIFT) {
     if (key.startsWith(prefix) && !seen.has(key))
       report(`drift list entry ${key} matches nothing; remove it`);
   }
@@ -355,7 +355,7 @@ const checkRoles = (report) => {
     const drift = claudeDescription !== codexDescription;
     const key = `role:${role}`;
     const file = `adapters/codex/agents/${role}.toml`;
-    if (BACKEND_MASTERY_DESCRIPTION_DRIFT.has(key)) {
+    if (ALLOWED_DESCRIPTION_DRIFT.has(key)) {
       driftSeen.add(key);
       if (!drift)
         report(
@@ -390,7 +390,7 @@ const checkLinks = (report) => {
       if (!isLocalTarget(target)) continue;
       const problem = linkProblem(file, target);
       const key = `${file} -> ${target}`;
-      if (BACKEND_MASTERY_ONLY_LINKS.has(key)) {
+      if (ALLOWED_BROKEN_LINKS.has(key)) {
         allowedSeen.add(key);
         if (problem === null)
           report(`${file}:${line}: ${target} now resolves; remove it from the allowlist`);
@@ -399,7 +399,7 @@ const checkLinks = (report) => {
       }
     }
   }
-  for (const key of BACKEND_MASTERY_ONLY_LINKS) {
+  for (const key of ALLOWED_BROKEN_LINKS) {
     if (!allowedSeen.has(key)) report(`allowlist entry "${key}" matches no link; remove it`);
   }
 };
@@ -414,7 +414,7 @@ const checkAgentsMd = (report) => {
   }
 };
 
-const MOVED_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
+const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
 
 const checkReadme = (report) => {
   if (!exists('README.md')) {
@@ -422,8 +422,8 @@ const checkReadme = (report) => {
     return;
   }
   const readme = read('README.md');
-  const moved = MOVED_DIRECTORIES.flatMap((directory) => walk(directory));
-  for (const file of moved) {
+  const files = TOOLKIT_DIRECTORIES.flatMap((directory) => walk(directory));
+  for (const file of files) {
     if (!readme.includes(`\`${file}\``)) report(`README.md does not list \`${file}\``);
   }
   const mentioned = [

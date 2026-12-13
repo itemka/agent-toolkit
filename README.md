@@ -2,16 +2,11 @@
 
 Shared agent skills, roles, checklists, and rules, with thin adapters for Claude Code and Codex.
 
-The files come from the AI-agent material of
-[nodejs-backend-mastery](https://github.com/itemka/nodejs-backend-mastery), moved here with their
-history.
-
 ## Status
 
-The moved files are unchanged, except for path pointers: each adapter now points to its source under
-`~/.local/share/agent-toolkit/current/` instead of `.agents/`. Cleanup of the content itself, such as
-Backend Mastery examples and links to files that only exist there, waits for Step 9 of the
-extraction plan. Until then the known broken links are allowlisted in `scripts/check.mjs`.
+Some skills, roles and checklists still contain project-specific examples and links to files outside
+this repository. A content cleanup will remove them. Until then the known broken links are
+allowlisted in `scripts/check.mjs`.
 
 ## Layout
 
@@ -52,11 +47,11 @@ npm test               # run the script tests
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves, apart from the allowlisted ones;
 - `AGENTS.md` equals a fresh build;
-- this README lists every moved file.
+- this README lists every skill, role, checklist, rule, and adapter file.
 
 ## Files and owners
 
-Every moved file is listed once, under the skill or role that owns it. The check fails when a file is
+Every skill, role, checklist, rule, and adapter file is listed once, under the skill or role that owns it. The check fails when a file is
 missing here or listed here but gone.
 
 ### Skills
