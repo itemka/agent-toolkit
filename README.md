@@ -40,15 +40,6 @@ linked ones.
 ./install.sh --uninstall      # remove what the installer made
 ```
 
-| Installed                                   | Points at                                                   |
-| ------------------------------------------- | ----------------------------------------------------------- |
-| `~/.local/share/agent-toolkit/current`      | the checkout you ran the installer from                     |
-| `~/.agents/skills/<name>` (Codex)           | `current/skills/<name>`                                     |
-| `~/.codex/agents/<role>.toml`               | a copy of `current/adapters/codex/agents/<role>.toml`       |
-| `~/.claude/skills/<name>`                   | `current/adapters/claude/skills/<name>`                     |
-| `~/.claude/agents/<role>.md`                | `current/adapters/claude/agents/<role>.md`                  |
-| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | `current/AGENTS.md`, only when the file is missing or empty |
-
 How it stays safe:
 
 - Each skill and role gets its own link or copy. A shared folder such as `~/.claude/skills` is
@@ -76,6 +67,37 @@ How it stays safe:
 Run `./install.sh` again after you pull a change that adds a skill or role, and after you edit or
 pull a change to a file in `adapters/codex/agents/`, because those are copies. Entries that are
 already in place are skipped. Running it from a different checkout moves `current` to that checkout.
+
+### The whole picture
+
+Your checkout holds the real files. The installer makes the entries under `~`. `→` is a symbolic
+link.
+
+```text
+<your checkout>/                      the real files
+├── AGENTS.md                         always-on rules, built from rules/
+├── skills/  agents/  checklists/  rules/
+└── adapters/claude/{skills,agents}/  adapters/codex/agents/
+
+~/.local/share/agent-toolkit/
+├── current  → <your checkout>
+└── manifest                          every link and copy the installer made
+
+~/.claude/                            Claude Code
+├── CLAUDE.md         → current/AGENTS.md  (only if it was missing or empty)
+├── skills/<name>     → current/adapters/claude/skills/<name>
+└── agents/<role>.md  → current/adapters/claude/agents/<role>.md
+
+~/.codex/                             Codex
+├── AGENTS.md         → current/AGENTS.md  (only if it was missing or empty)
+└── agents/<role>.toml  a copy of current/adapters/codex/agents/<role>.toml
+
+~/.agents/skills/<name> → current/skills/<name>   (Codex skills)
+```
+
+The adapters and skills read their source through `current`, so an edit in your checkout reaches
+every project at once. The Codex role files are copies, so run the installer again after you
+change one. Nothing else in your home folder changes.
 
 ## Commands
 
