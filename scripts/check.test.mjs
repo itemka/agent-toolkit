@@ -147,7 +147,7 @@ describe('check', () => {
     assertFails(/AGENTS\.md differs from a fresh build/);
   });
 
-  it('rejects a README that misses a moved file', () => {
+  it('rejects a README that misses a toolkit file', () => {
     edit('README.md', '`checklists/tests.md`', '`checklists/tests-renamed.md`');
 
     assertFails(/README\.md does not list `checklists\/tests\.md`/);

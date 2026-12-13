@@ -1,6 +1,5 @@
-// ESLint for the toolkit's own scripts. It uses the JavaScript rules from
-// Backend Mastery's eslint.config.mjs; that file's TypeScript and browser parts
-// have nothing to cover here.
+// ESLint for the toolkit's own scripts: the recommended JavaScript, Node,
+// promise, and unicorn rules, with a few relaxations for CLI entry points.
 
 import js from '@eslint/js';
 import pluginN from 'eslint-plugin-n';
@@ -38,7 +37,7 @@ export default [
   },
 
   // CLI scripts are genuine entry points, so process.exit() and short names are
-  // fine. Same relaxations as Backend Mastery's scripts.
+  // fine.
   {
     name: 'project:cli-scripts',
     files: ['scripts/**/*.{mjs,js}'],
