@@ -21,15 +21,18 @@ allowlisted in `scripts/check.mjs`.
 - `AGENTS.md` is generated. It joins `rules/project.md` and `rules/change-discipline.md`, with
   relative links rewritten for the repository root. Do not edit it by hand.
 
-- `install.sh` links the skills, roles, and rules into your home folder. See Install below.
+- `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
+  below.
 
-Adapters stay thin. They name their source with a path under `~/.local/share/agent-toolkit/current/`,
-the install location that points at a checkout of this repository.
+Adapters stay thin. They name their source with a path under
+`~/.local/share/agent-toolkit/current/`, which points at the toolkit folder: the folder where you
+cloned agent-toolkit.
 
 ## Install
 
 Clone the repository anywhere and run the installer from it. It needs only bash and works on macOS
-and Linux. It makes symbolic links and nothing else.
+and Linux. It makes symbolic links, and copies the Codex role files because Codex does not load
+linked ones.
 
 ```sh
 ./install.sh --dry-run        # show what would change and write nothing
@@ -38,19 +41,10 @@ and Linux. It makes symbolic links and nothing else.
 ./install.sh --uninstall      # remove what the installer made
 ```
 
-| Link                                        | Points at                                                   |
-| ------------------------------------------- | ----------------------------------------------------------- |
-| `~/.local/share/agent-toolkit/current`      | the checkout you ran the installer from                     |
-| `~/.agents/skills/<name>` (Codex)           | `current/skills/<name>`                                     |
-| `~/.codex/agents/<role>.toml`               | `current/adapters/codex/agents/<role>.toml`                 |
-| `~/.claude/skills/<name>`                   | `current/adapters/claude/skills/<name>`                     |
-| `~/.claude/agents/<role>.md`                | `current/adapters/claude/agents/<role>.md`                  |
-| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | `current/AGENTS.md`, only when the file is missing or empty |
-
 How it stays safe:
 
-- Each skill and role gets its own link. A shared folder such as `~/.claude/skills` is never linked
-  as a whole.
+- Each skill and role gets its own link or copy. A shared folder such as `~/.claude/skills` is
+  never linked as a whole.
 - It checks every destination before it writes anything. If one already exists and is not in the
   manifest, it stops and changes nothing, and lists every blocked destination.
 - A `CLAUDE.md` or `AGENTS.md` that already has content is left alone. The installer prints the line
@@ -58,17 +52,54 @@ How it stays safe:
   Codex to read that file, because Codex has no import syntax. Codex reads
   `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
   empty, so the link has no effect while an override file is there.
-- Every link it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line per link
-  with the tool, the link, and its target, separated by tabs.
-- `--uninstall` removes only entries that still point at their recorded target, and reports the
-  ones it left alone. It keeps the folders it made, and it does not bring back an empty
-  `CLAUDE.md` or `AGENTS.md` that it replaced. `--tool` limits an uninstall to one tool.
+- Every link and copy it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line
+  per entry with the tool, the path, and either the link's target or the copy's checksum, separated
+  by tabs.
+- `--uninstall` removes only links that still point at their recorded target and copies that are
+  unchanged, and reports the ones it left alone. It keeps the folders it made, and it does not bring
+  back an empty `CLAUDE.md` or `AGENTS.md` that it replaced. `--tool` limits an uninstall to one
+  tool.
+- It stops if you edited a copied role file. Move your edit into the adapter in the toolkit folder,
+  or move the file away, and run it again.
 - It supports only the default folders `~/.claude` and `~/.codex`, and stops if `CLAUDE_CONFIG_DIR`
   or `CODEX_HOME` points anywhere else.
 - It never reads or writes settings, credentials, memory, or MCP configuration.
 
-After pulling a change that adds a skill or role, run `./install.sh` again. Links that are already
-in place are skipped. Running it from a different checkout moves `current` to that checkout.
+Run `./install.sh` again after you pull a change that adds a skill or role, and after you edit or
+pull a change to a file in `adapters/codex/agents/`, because those are copies. Entries that are
+already in place are skipped. Running it from another clone of agent-toolkit moves `current` to that
+clone.
+
+### The whole picture
+
+`<toolkit-folder>` holds the real files. The installer makes the entries under `~`. `→` is a
+symbolic link.
+
+```text
+<toolkit-folder>/                     the real files
+├── AGENTS.md                         always-on rules, built from rules/
+├── skills/  agents/  checklists/  rules/
+└── adapters/claude/{skills,agents}/  adapters/codex/agents/
+
+~/.local/share/agent-toolkit/
+├── current  → <toolkit-folder>
+└── manifest                          every link and copy the installer made
+
+~/.claude/                            Claude Code
+├── CLAUDE.md         → current/AGENTS.md  (only if it was missing or empty)
+├── skills/<name>     → current/adapters/claude/skills/<name>
+└── agents/<role>.md  → current/adapters/claude/agents/<role>.md
+
+~/.codex/                             Codex
+├── AGENTS.md         → current/AGENTS.md  (only if it was missing or empty)
+└── agents/<role>.toml  a copy of current/adapters/codex/agents/<role>.toml
+
+~/.agents/skills/<name> → current/skills/<name>   (Codex skills)
+```
+
+The adapters and skills read their source through `current`, so an edit in the toolkit folder
+reaches every project at once. The Codex role files are copies, so run the installer again after you
+change one. Nothing else in your home folder changes.
 
 ## Commands
 
