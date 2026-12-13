@@ -35,6 +35,8 @@ the install location that points at a checkout of this repository.
 npm ci
 npm run build:agents   # rewrite AGENTS.md from rules/
 npm run check          # validate everything below
+npm run format:check   # check formatting with Prettier
+npm run format         # fix formatting with Prettier
 ```
 
 `npm run check` verifies:
@@ -55,45 +57,45 @@ missing here or listed here but gone.
 
 ### Skills
 
-| Owner (skill) | Files |
-| --- | --- |
-| `backend-api-change` | `skills/backend-api-change/SKILL.md`<br>`adapters/claude/skills/backend-api-change/SKILL.md` |
-| `brainstorm` | `skills/brainstorm/SKILL.md`<br>`adapters/claude/skills/brainstorm/SKILL.md` |
-| `branch-naming` | `skills/branch-naming/SKILL.md`<br>`adapters/claude/skills/branch-naming/SKILL.md` |
-| `code-review` | `skills/code-review/SKILL.md`<br>`adapters/claude/skills/code-review/SKILL.md` |
-| `coding-discipline` | `skills/coding-discipline/SKILL.md`<br>`adapters/claude/skills/coding-discipline/SKILL.md` |
-| `commit-preparation` | `skills/commit-preparation/SKILL.md`<br>`skills/commit-preparation/commit-message-template.md`<br>`skills/commit-preparation/conventional-commits.md`<br>`adapters/claude/skills/commit-preparation/SKILL.md` |
-| `configuring-mcp` | `skills/configuring-mcp/SKILL.md`<br>`adapters/claude/skills/configuring-mcp/SKILL.md` |
-| `data-storage-change` | `skills/data-storage-change/SKILL.md`<br>`adapters/claude/skills/data-storage-change/SKILL.md` |
-| `debug` | `skills/debug/SKILL.md`<br>`adapters/claude/skills/debug/SKILL.md` |
-| `deprecation-and-migration` | `skills/deprecation-and-migration/SKILL.md`<br>`adapters/claude/skills/deprecation-and-migration/SKILL.md` |
-| `designing-hooks` | `skills/designing-hooks/SKILL.md`<br>`adapters/claude/skills/designing-hooks/SKILL.md` |
-| `grill-me` | `skills/grill-me/LICENSE`<br>`skills/grill-me/SKILL.md`<br>`adapters/claude/skills/grill-me/SKILL.md` |
-| `implement` | `skills/implement/SKILL.md`<br>`adapters/claude/skills/implement/SKILL.md` |
-| `improve-token-usage` | `skills/improve-token-usage/SKILL.md`<br>`adapters/claude/skills/improve-token-usage/SKILL.md` |
-| `maintain-agent-docs` | `skills/maintain-agent-docs/SKILL.md`<br>`adapters/claude/skills/maintain-agent-docs/SKILL.md` |
-| `plan` | `skills/plan/SKILL.md`<br>`skills/plan/plan-file-template.md`<br>`adapters/claude/skills/plan/SKILL.md` |
-| `pr-description` | `skills/pr-description/SKILL.md`<br>`skills/pr-description/pr-description-template.md`<br>`adapters/claude/skills/pr-description/SKILL.md` |
-| `refactor` | `skills/refactor/SKILL.md`<br>`adapters/claude/skills/refactor/SKILL.md` |
-| `subagent-orchestration` | `skills/subagent-orchestration/SKILL.md`<br>`adapters/claude/skills/subagent-orchestration/SKILL.md` |
-| `update-docs` | `skills/update-docs/SKILL.md`<br>`adapters/claude/skills/update-docs/SKILL.md` |
-| `validate` | `skills/validate/SKILL.md`<br>`adapters/claude/skills/validate/SKILL.md` |
+| Owner (skill)               | Files                                                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend-api-change`        | `skills/backend-api-change/SKILL.md`<br>`adapters/claude/skills/backend-api-change/SKILL.md`                                                                                                                  |
+| `brainstorm`                | `skills/brainstorm/SKILL.md`<br>`adapters/claude/skills/brainstorm/SKILL.md`                                                                                                                                  |
+| `branch-naming`             | `skills/branch-naming/SKILL.md`<br>`adapters/claude/skills/branch-naming/SKILL.md`                                                                                                                            |
+| `code-review`               | `skills/code-review/SKILL.md`<br>`adapters/claude/skills/code-review/SKILL.md`                                                                                                                                |
+| `coding-discipline`         | `skills/coding-discipline/SKILL.md`<br>`adapters/claude/skills/coding-discipline/SKILL.md`                                                                                                                    |
+| `commit-preparation`        | `skills/commit-preparation/SKILL.md`<br>`skills/commit-preparation/commit-message-template.md`<br>`skills/commit-preparation/conventional-commits.md`<br>`adapters/claude/skills/commit-preparation/SKILL.md` |
+| `configuring-mcp`           | `skills/configuring-mcp/SKILL.md`<br>`adapters/claude/skills/configuring-mcp/SKILL.md`                                                                                                                        |
+| `data-storage-change`       | `skills/data-storage-change/SKILL.md`<br>`adapters/claude/skills/data-storage-change/SKILL.md`                                                                                                                |
+| `debug`                     | `skills/debug/SKILL.md`<br>`adapters/claude/skills/debug/SKILL.md`                                                                                                                                            |
+| `deprecation-and-migration` | `skills/deprecation-and-migration/SKILL.md`<br>`adapters/claude/skills/deprecation-and-migration/SKILL.md`                                                                                                    |
+| `designing-hooks`           | `skills/designing-hooks/SKILL.md`<br>`adapters/claude/skills/designing-hooks/SKILL.md`                                                                                                                        |
+| `grill-me`                  | `skills/grill-me/LICENSE`<br>`skills/grill-me/SKILL.md`<br>`adapters/claude/skills/grill-me/SKILL.md`                                                                                                         |
+| `implement`                 | `skills/implement/SKILL.md`<br>`adapters/claude/skills/implement/SKILL.md`                                                                                                                                    |
+| `improve-token-usage`       | `skills/improve-token-usage/SKILL.md`<br>`adapters/claude/skills/improve-token-usage/SKILL.md`                                                                                                                |
+| `maintain-agent-docs`       | `skills/maintain-agent-docs/SKILL.md`<br>`adapters/claude/skills/maintain-agent-docs/SKILL.md`                                                                                                                |
+| `plan`                      | `skills/plan/SKILL.md`<br>`skills/plan/plan-file-template.md`<br>`adapters/claude/skills/plan/SKILL.md`                                                                                                       |
+| `pr-description`            | `skills/pr-description/SKILL.md`<br>`skills/pr-description/pr-description-template.md`<br>`adapters/claude/skills/pr-description/SKILL.md`                                                                    |
+| `refactor`                  | `skills/refactor/SKILL.md`<br>`adapters/claude/skills/refactor/SKILL.md`                                                                                                                                      |
+| `subagent-orchestration`    | `skills/subagent-orchestration/SKILL.md`<br>`adapters/claude/skills/subagent-orchestration/SKILL.md`                                                                                                          |
+| `update-docs`               | `skills/update-docs/SKILL.md`<br>`adapters/claude/skills/update-docs/SKILL.md`                                                                                                                                |
+| `validate`                  | `skills/validate/SKILL.md`<br>`adapters/claude/skills/validate/SKILL.md`                                                                                                                                      |
 
 ### Roles
 
-| Owner (role) | Files |
-| --- | --- |
-| `repo-backend-architect` | `agents/backend-architect.md`<br>`adapters/claude/agents/backend-architect.md`<br>`adapters/codex/agents/backend-architect.toml` |
-| `repo-code-review` | `agents/code-review.md`<br>`adapters/claude/agents/code-review.md`<br>`adapters/codex/agents/code-review.toml` |
-| `repo-debug` | `agents/debug.md`<br>`adapters/claude/agents/debug.md`<br>`adapters/codex/agents/debug.toml` |
-| `repo-delivery` | `agents/delivery.md`<br>`adapters/claude/agents/delivery.md`<br>`adapters/codex/agents/delivery.toml` |
-| `repo-implement` | `agents/implement.md`<br>`adapters/claude/agents/implement.md`<br>`adapters/codex/agents/implement.toml` |
+| Owner (role)               | Files                                                                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `repo-backend-architect`   | `agents/backend-architect.md`<br>`adapters/claude/agents/backend-architect.md`<br>`adapters/codex/agents/backend-architect.toml`       |
+| `repo-code-review`         | `agents/code-review.md`<br>`adapters/claude/agents/code-review.md`<br>`adapters/codex/agents/code-review.toml`                         |
+| `repo-debug`               | `agents/debug.md`<br>`adapters/claude/agents/debug.md`<br>`adapters/codex/agents/debug.toml`                                           |
+| `repo-delivery`            | `agents/delivery.md`<br>`adapters/claude/agents/delivery.md`<br>`adapters/codex/agents/delivery.toml`                                  |
+| `repo-implement`           | `agents/implement.md`<br>`adapters/claude/agents/implement.md`<br>`adapters/codex/agents/implement.toml`                               |
 | `repo-maintain-agent-docs` | `agents/maintain-agent-docs.md`<br>`adapters/claude/agents/maintain-agent-docs.md`<br>`adapters/codex/agents/maintain-agent-docs.toml` |
-| `repo-plan` | `agents/plan.md`<br>`adapters/claude/agents/plan.md`<br>`adapters/codex/agents/plan.toml` |
-| `repo-security-reviewer` | `agents/security-reviewer.md`<br>`adapters/claude/agents/security-reviewer.md`<br>`adapters/codex/agents/security-reviewer.toml` |
-| `repo-task-analyst` | `agents/task-analyst.md`<br>`adapters/claude/agents/task-analyst.md`<br>`adapters/codex/agents/task-analyst.toml` |
-| `repo-tests` | `agents/tests.md`<br>`adapters/claude/agents/tests.md`<br>`adapters/codex/agents/tests.toml` |
-| `repo-update-docs` | `agents/update-docs.md`<br>`adapters/claude/agents/update-docs.md`<br>`adapters/codex/agents/update-docs.toml` |
+| `repo-plan`                | `agents/plan.md`<br>`adapters/claude/agents/plan.md`<br>`adapters/codex/agents/plan.toml`                                              |
+| `repo-security-reviewer`   | `agents/security-reviewer.md`<br>`adapters/claude/agents/security-reviewer.md`<br>`adapters/codex/agents/security-reviewer.toml`       |
+| `repo-task-analyst`        | `agents/task-analyst.md`<br>`adapters/claude/agents/task-analyst.md`<br>`adapters/codex/agents/task-analyst.toml`                      |
+| `repo-tests`               | `agents/tests.md`<br>`adapters/claude/agents/tests.md`<br>`adapters/codex/agents/tests.toml`                                           |
+| `repo-update-docs`         | `agents/update-docs.md`<br>`adapters/claude/agents/update-docs.md`<br>`adapters/codex/agents/update-docs.toml`                         |
 
 ### Checklists
 
