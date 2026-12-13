@@ -55,7 +55,9 @@ How it stays safe:
   manifest, it stops and changes nothing, and lists every blocked destination.
 - A `CLAUDE.md` or `AGENTS.md` that already has content is left alone. The installer prints the line
   to add: `@~/.local/share/agent-toolkit/current/AGENTS.md` for Claude Code, and a line that tells
-  Codex to read that file, because Codex has no import syntax.
+  Codex to read that file, because Codex has no import syntax. Codex reads
+  `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
+  empty, so the link has no effect while an override file is there.
 - Every link it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line per link
   with the tool, the link, and its target, separated by tabs.
 - `--uninstall` removes only entries that still point at their recorded target, and reports the
