@@ -295,6 +295,13 @@ build_plan() {
   return 0
 }
 
+# True when a destination is the toolkit's own role file rather than a copy,
+# for example because ~/.codex/agents was turned into a link to the checkout.
+is_toolkit_file() {
+  local name=${1##*/}
+  [[ $1 -ef $CURRENT/adapters/codex/agents/$name || $1 -ef $CHECKOUT/adapters/codex/agents/$name ]]
+}
+
 # The copy-mode half of classify. A link that an earlier install made is
 # replaced, and so is a copy that nobody has edited since it was written. A copy
 # that already matches the source but not the recorded checksum, because its
@@ -313,7 +320,10 @@ classify_copy() {
       NOTE="is recorded in the manifest, but now points at $found_target"
     fi
   elif [[ -e $dest ]]; then
-    if ! manifest_lookup "$dest"; then
+    if is_toolkit_file "$dest"; then
+      ACTION=conflict
+      NOTE="is the toolkit's own file, because a folder on its path links into the checkout"
+    elif ! manifest_lookup "$dest"; then
       ACTION=conflict
       NOTE='already exists and is not in the manifest'
     elif [[ ! -f $dest || $M_TARGET != copy:* ]]; then
@@ -588,7 +598,9 @@ remove_entry() {
   local dest=$1 target=$2 ours=0 reason='no longer points at its recorded target'
   if [[ $target == copy:* ]]; then
     reason='was changed after the installer copied it'
-    if [[ ! -L $dest && -f $dest && $(checksum "$dest") == "$target" ]]; then
+    if is_toolkit_file "$dest"; then
+      reason="is the toolkit's own file, not a copy"
+    elif [[ ! -L $dest && -f $dest && $(checksum "$dest") == "$target" ]]; then
       ours=1
     fi
   elif [[ -L $dest && $(readlink "$dest") == "$target" ]]; then

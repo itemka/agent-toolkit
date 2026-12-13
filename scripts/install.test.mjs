@@ -436,6 +436,45 @@ describe('install.sh', () => {
       assert.equal(existsSync(roleCopy()), false);
     });
 
+    it('stops before writing anything when a role link is not in the manifest', () => {
+      const role = path.join(home, '.codex/agents', CODEX_AGENTS[0]);
+      mkdirSync(path.dirname(role), { recursive: true });
+      symlinkSync(path.join(home, 'elsewhere.toml'), role);
+      const before = snapshot(home);
+      const result = run();
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /already exists \(a link to .*\) and is not in the manifest/);
+      assert.deepEqual(snapshot(home), before);
+    });
+
+    it('stops before writing anything when a copy was turned into a link elsewhere', () => {
+      const { script } = installStandIn();
+      rmSync(roleCopy());
+      symlinkSync(path.join(home, 'elsewhere.toml'), roleCopy());
+      const before = snapshot(home);
+      const result = run([], { script });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /recorded in the manifest, but now points at/);
+      assert.deepEqual(snapshot(home), before);
+    });
+
+    it('never touches the checkout when the roles folder links into it', () => {
+      const { checkout, script } = installStandIn();
+      const roles = path.join(home, '.codex/agents');
+      rmSync(roles, { recursive: true });
+      symlinkSync(path.join(checkout, 'adapters/codex/agents'), roles);
+      const before = snapshot(checkout);
+
+      const install = run([], { script });
+      assert.equal(install.status, 1);
+      assert.match(install.stderr, /is the toolkit's own file/);
+
+      const uninstall = run(['--uninstall', '--tool', 'codex'], { script });
+      assert.equal(uninstall.status, 0, uninstall.stderr);
+      assert.match(uninstall.stdout, /Left alone: .*planner\.toml is the toolkit's own file/);
+      assert.deepEqual(snapshot(checkout), before);
+    });
+
     it('leaves an edited copy behind on uninstall', () => {
       const { script } = installStandIn();
       writeFileSync(roleCopy(), 'my own edit\n');
