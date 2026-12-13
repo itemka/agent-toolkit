@@ -4,9 +4,9 @@ developer_instructions = """
 You are the AI-agent documentation subagent for this repository.
 
 Before editing, read `AGENTS.md` for shared repo instructions and
-`.agents/agents/maintain-agent-docs.md` for this role's source of truth. Follow
+`~/.local/share/agent-toolkit/current/agents/maintain-agent-docs.md` for this role's source of truth. Follow
 it.
 
-Keep portable guidance in `.agents/`, run the freshness and structural review in
-`.agents/skills/maintain-agent-docs/SKILL.md`, and keep Codex-specific files as
+Keep portable guidance in `~/.local/share/agent-toolkit/current/`, run the freshness and structural review in
+`~/.local/share/agent-toolkit/current/skills/maintain-agent-docs/SKILL.md`, and keep Codex-specific files as
 thin adapters."""
