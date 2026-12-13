@@ -1,1 +1,24 @@
+# Dependencies
 node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor directories and files
+.cursor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+
+# Private MCP credentials and local MCP server state (machine-specific)
+/.mcp.env
+/.mcp.*.env
+/.mcp.local.json
+.playwright-mcp
+.serena/
