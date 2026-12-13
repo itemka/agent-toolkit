@@ -21,13 +21,59 @@ allowlisted in `scripts/check.mjs`.
 - `AGENTS.md` is generated. It joins `rules/project.md` and `rules/change-discipline.md`, with
   relative links rewritten for the repository root. Do not edit it by hand.
 
+- `install.sh` links the skills, roles, and rules into your home folder. See Install below.
+
 Adapters stay thin. They name their source with a path under `~/.local/share/agent-toolkit/current/`,
 the install location that points at a checkout of this repository.
+
+## Install
+
+Clone the repository anywhere and run the installer from it. It needs only bash and works on macOS
+and Linux. It makes symbolic links and nothing else.
+
+```sh
+./install.sh --dry-run        # show what would change and write nothing
+./install.sh                  # set up Claude Code and Codex
+./install.sh --tool claude    # or --tool codex, to set up one of them
+./install.sh --uninstall      # remove what the installer made
+```
+
+| Link                                        | Points at                                                   |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| `~/.local/share/agent-toolkit/current`      | the checkout you ran the installer from                     |
+| `~/.agents/skills/<name>` (Codex)           | `current/skills/<name>`                                     |
+| `~/.codex/agents/<role>.toml`               | `current/adapters/codex/agents/<role>.toml`                 |
+| `~/.claude/skills/<name>`                   | `current/adapters/claude/skills/<name>`                     |
+| `~/.claude/agents/<role>.md`                | `current/adapters/claude/agents/<role>.md`                  |
+| `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | `current/AGENTS.md`, only when the file is missing or empty |
+
+How it stays safe:
+
+- Each skill and role gets its own link. A shared folder such as `~/.claude/skills` is never linked
+  as a whole.
+- It checks every destination before it writes anything. If one already exists and is not in the
+  manifest, it stops and changes nothing, and lists every blocked destination.
+- A `CLAUDE.md` or `AGENTS.md` that already has content is left alone. The installer prints the line
+  to add: `@~/.local/share/agent-toolkit/current/AGENTS.md` for Claude Code, and a line that tells
+  Codex to read that file, because Codex has no import syntax.
+- Every link it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line per link
+  with the tool, the link, and its target, separated by tabs.
+- `--uninstall` removes only entries that still point at their recorded target, and reports the
+  ones it left alone. It keeps the folders it made, and it does not bring back an empty
+  `CLAUDE.md` or `AGENTS.md` that it replaced. `--tool` limits an uninstall to one tool.
+- It supports only the default folders `~/.claude` and `~/.codex`, and stops if `CLAUDE_CONFIG_DIR`
+  or `CODEX_HOME` points anywhere else.
+- It never reads or writes settings, credentials, memory, or MCP configuration.
+
+After pulling a change that adds a skill or role, run `./install.sh` again. Links that are already
+in place are skipped. Running it from a different checkout moves `current` to that checkout.
 
 ## Commands
 
 The scripts need Node 24.15.0 or newer. `.nvmrc` selects the newest Node 24 release, which CI
-also uses.
+also uses. The installer tests run `install.sh` against a temporary home folder; set
+`TOOLKIT_TEST_BASH` to test it with a particular bash. ShellCheck is a separate tool, so install it
+to lint the installer yourself.
 
 ```sh
 npm ci
@@ -36,7 +82,8 @@ npm run check          # validate everything below
 npm run format:check   # check formatting with Prettier
 npm run format         # fix formatting with Prettier
 npm run lint           # lint the scripts with ESLint
-npm test               # run the script tests
+npm test               # run the script and installer tests
+shellcheck install.sh  # lint the installer
 ```
 
 `npm run check` verifies:

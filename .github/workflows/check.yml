@@ -36,6 +36,26 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: ShellCheck
+        run: shellcheck install.sh
+
+  installer-macos:
+    name: Installer on macOS
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Node from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          check-latest: true # The runner cache can hold an older 24.x release
+      # The installer tests use only Node's built-in modules, so no npm ci. They
+      # run install.sh with /bin/bash, which is bash 3.2 and BSD tools on macOS.
+      - name: Installer tests with the bash that macOS ships
+        env:
+          TOOLKIT_TEST_BASH: /bin/bash
+        run: node --test scripts/install.test.mjs
 
   dependency-review:
     name: Dependency Review
