@@ -156,7 +156,12 @@ describe('install.sh', () => {
     delete environment.CODEX_HOME;
     delete environment.CLAUDE_CONFIG_DIR;
     Object.assign(environment, { HOME: home }, env);
-    const result = spawnSync(BASH, [script, ...args], { encoding: 'utf8', env: environment });
+    // The timeout turns a hang in the installer into a failed test.
+    const result = spawnSync(BASH, [script, ...args], {
+      encoding: 'utf8',
+      env: environment,
+      timeout: 20_000,
+    });
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   };
 
@@ -508,6 +513,14 @@ describe('install.sh', () => {
       const result = run([], { env: { HOME: 'relative/home' } });
       assert.equal(result.status, 1);
       assert.match(result.stderr, /HOME must be an absolute path/);
+    });
+
+    it('stops when HOME is not a directory that exists', () => {
+      for (const missing of [path.join(home, 'missing'), '/nonexistent/home']) {
+        const result = run(['--dry-run'], { env: { HOME: missing } });
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /HOME is not a directory/);
+      }
     });
 
     it('refuses a manifest it cannot read', () => {

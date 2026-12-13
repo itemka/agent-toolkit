@@ -127,6 +127,7 @@ reject_custom_dir() {
 check_environment() {
   [[ -n ${HOME:-} ]] || die 'HOME is not set'
   [[ $HOME == /* ]] || die "HOME must be an absolute path (got: $HOME)"
+  [[ -d $HOME ]] || die "HOME is not a directory: $HOME"
   HOME=${HOME%/}
   [[ -n $HOME ]] || die 'HOME must not be the root directory'
   [[ $HOME != *"$TAB"* && $HOME != *"$NL"* ]] || die 'HOME must not contain a tab or a newline'
