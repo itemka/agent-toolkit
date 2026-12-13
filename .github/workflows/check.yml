@@ -20,10 +20,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Setup Node 24.x
+      - name: Setup Node from .nvmrc
         uses: actions/setup-node@v7
         with:
-          node-version: 24.x
+          node-version-file: .nvmrc
           cache: npm
       - name: Install deps
         run: npm ci
