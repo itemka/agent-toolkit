@@ -5,7 +5,7 @@
   "description": "Shared agent skills, roles, checklists, and rules, with thin Claude Code and Codex adapters.",
   "type": "module",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=24.15.0"
   },
   "scripts": {
     "build:agents": "node scripts/build-agents-md.mjs",

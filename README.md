@@ -31,6 +31,8 @@ the install location that points at a checkout of this repository.
 
 ## Commands
 
+The scripts need Node 24.15.0 or newer; `.nvmrc` pins that version.
+
 ```sh
 npm ci
 npm run build:agents   # rewrite AGENTS.md from rules/
