@@ -9,9 +9,12 @@
   },
   "scripts": {
     "build:agents": "node scripts/build-agents-md.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "prettier": "3.10.2",
     "smol-toml": "1.9.1",
     "yaml": "2.8.3"
   }
