@@ -26,7 +26,8 @@ the install location that points at a checkout of this repository.
 
 ## Commands
 
-The scripts need Node 24.15.0 or newer; `.nvmrc` pins that version.
+The scripts need Node 24.15.0 or newer. `.nvmrc` selects the newest Node 24 release, which CI
+also uses.
 
 ```sh
 npm ci
