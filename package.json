@@ -5,15 +5,22 @@
   "description": "Shared agent skills, roles, checklists, and rules, with thin Claude Code and Codex adapters.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "build:agents": "node scripts/build-agents-md.mjs",
     "check": "node scripts/check.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-n": "17.24.0",
+    "eslint-plugin-promise": "7.3.0",
+    "eslint-plugin-unicorn": "62.0.0",
+    "globals": "16.5.0",
     "prettier": "3.10.2",
     "smol-toml": "1.9.1",
     "yaml": "2.8.3"
