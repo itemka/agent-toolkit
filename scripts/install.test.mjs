@@ -64,12 +64,6 @@ const expectedLinks = (home, tools = ['claude', 'codex']) => {
     for (const name of SKILLS) {
       links.set(path.join(home, '.agents/skills', name), path.join(current, 'skills', name));
     }
-    for (const name of CODEX_AGENTS) {
-      links.set(
-        path.join(home, '.codex/agents', name),
-        path.join(current, 'adapters/codex/agents', name),
-      );
-    }
     links.set(path.join(home, '.codex/AGENTS.md'), path.join(current, 'AGENTS.md'));
   }
   return links;
@@ -88,6 +82,19 @@ const assertLinks = (links) => {
     assert.ok(isLink(destination), `${destination} is not a link`);
     assert.equal(readlinkSync(destination), target, destination);
     assert.ok(existsSync(destination), `${destination} does not resolve`);
+  }
+};
+
+// Codex role files are copied, because Codex does not load a symlinked one.
+const assertCodexRoles = (home) => {
+  for (const name of CODEX_AGENTS) {
+    const destination = path.join(home, '.codex/agents', name);
+    assert.equal(isLink(destination), false, `${destination} is a link`);
+    assert.equal(
+      readFileSync(destination, 'utf8'),
+      readFileSync(path.join(REPO_ROOT, 'adapters/codex/agents', name), 'utf8'),
+      destination,
+    );
   }
 };
 
@@ -137,6 +144,9 @@ const makeCheckout = (directory) => {
   return path.join(directory, 'install.sh');
 };
 
+// The role file in a stand-in checkout.
+const roleSource = (checkout) => path.join(checkout, 'adapters/codex/agents/planner.toml');
+
 describe('install.sh', () => {
   let home;
   let scratch;
@@ -166,6 +176,15 @@ describe('install.sh', () => {
   };
 
   const firstClaudeSkill = () => path.join(home, '.claude/skills', CLAUDE_SKILLS[0]);
+  const roleCopy = () => path.join(home, '.codex/agents/planner.toml');
+
+  // A stand-in checkout installed once, the way each copied-role case starts.
+  const installStandIn = () => {
+    const checkout = path.join(scratch, 'checkout');
+    const script = makeCheckout(checkout);
+    assert.equal(run([], { script }).status, 0);
+    return { checkout, script };
+  };
 
   const manifestLines = () =>
     readFileSync(path.join(home, DATA, 'manifest'), 'utf8')
@@ -192,8 +211,15 @@ describe('install.sh', () => {
       assert.equal(result.status, 0, result.stderr);
       const links = expectedLinks(home);
       assertLinks(links);
+      assertCodexRoles(home);
+      const lines = manifestLines();
+      const copies = lines.filter((line) => /\tcopy:\d+:\d+$/.test(line));
       assert.deepEqual(
-        manifestLines().toSorted(),
+        copies.map((line) => line.split('\t')[1]).toSorted(),
+        CODEX_AGENTS.map((name) => path.join(home, '.codex/agents', name)),
+      );
+      assert.deepEqual(
+        lines.filter((line) => !copies.includes(line)).toSorted(),
         [...links]
           .map(([destination, target]) => `${toolOf(destination)}\t${destination}\t${target}`)
           .toSorted(),
@@ -212,6 +238,7 @@ describe('install.sh', () => {
       const result = run(['--tool=codex']);
       assert.equal(result.status, 0, result.stderr);
       assertLinks(expectedLinks(home, ['codex']));
+      assertCodexRoles(home);
       assert.equal(existsSync(path.join(home, '.claude')), false);
     });
 
@@ -261,7 +288,7 @@ describe('install.sh', () => {
       const result = run();
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(snapshot(home), before);
-      assert.match(result.stdout, /Done\. 0 links created, 0 replaced, \d+ already in place\./);
+      assert.match(result.stdout, /Done\. 0 created, 0 replaced, \d+ already in place\./);
     });
 
     it('puts back a link the user deleted, without duplicating the manifest', () => {
@@ -270,7 +297,7 @@ describe('install.sh', () => {
       rmSync(path.join(home, '.claude/skills', CLAUDE_SKILLS[0]));
       const result = run();
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 1 links created/);
+      assert.match(result.stdout, /Done\. 1 created/);
       assertLinks(expectedLinks(home));
       assert.equal(manifestLines().length, manifestBefore + 1);
       assert.equal(run(['--uninstall']).status, 0);
@@ -354,13 +381,69 @@ describe('install.sh', () => {
     });
   });
 
+  describe('copied Codex roles', () => {
+    it('replaces a link from an earlier install without writing through it', () => {
+      const { checkout, script } = installStandIn();
+      const target = path.join(home, DATA, 'current/adapters/codex/agents/planner.toml');
+      rmSync(roleCopy());
+      symlinkSync(target, roleCopy());
+      const manifest = path.join(home, DATA, 'manifest');
+      writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}codex\t${roleCopy()}\t${target}\n`);
+      const before = snapshot(checkout);
+
+      assert.match(run(['--dry-run'], { script }).stdout, /would recopy: ~\/\.codex\/agents\//);
+      assert.ok(isLink(roleCopy()));
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.equal(isLink(roleCopy()), false);
+      assert.deepEqual(snapshot(checkout), before);
+    });
+
+    it('copies again after the source changes', () => {
+      const { checkout, script } = installStandIn();
+      writeFileSync(roleSource(checkout), 'changed\n');
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.equal(readFileSync(roleCopy(), 'utf8'), 'changed\n');
+    });
+
+    it('stops before writing anything when a copy was edited', () => {
+      const { script } = installStandIn();
+      writeFileSync(roleCopy(), 'my own edit\n');
+      const before = snapshot(home);
+      const result = run([], { script });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /was edited after the installer copied it/);
+      assert.deepEqual(snapshot(home), before);
+    });
+
+    it('leaves an edited copy behind on uninstall', () => {
+      const { script } = installStandIn();
+      writeFileSync(roleCopy(), 'my own edit\n');
+      const result = run(['--uninstall'], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Left alone: .*planner\.toml was changed/);
+      assert.equal(readFileSync(roleCopy(), 'utf8'), 'my own edit\n');
+    });
+
+    it('removes an unchanged copy even after the source changes', () => {
+      const { checkout, script } = installStandIn();
+      writeFileSync(roleSource(checkout), 'changed\n');
+      assert.equal(run(['--uninstall'], { script }).status, 0);
+      assert.equal(existsSync(roleCopy()), false);
+    });
+  });
+
   describe('--dry-run', () => {
     it('writes nothing for an install into an empty home', () => {
       const result = run(['--dry-run']);
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(readdirSync(home), []);
       assert.match(result.stdout, /would link: ~\/\.claude\/skills\//);
-      assert.match(result.stdout, /Dry run, nothing was changed\. \d+ links would be created/);
+      assert.match(result.stdout, /Dry run, nothing was changed\. \d+ would be created/);
     });
 
     it('writes nothing for an install into a busy home', () => {
@@ -396,7 +479,7 @@ describe('install.sh', () => {
       assert.equal(run().status, 0);
       const result = run(['--uninstall']);
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. \d+ links removed, 0 left alone, 0 already gone\./);
+      assert.match(result.stdout, /Done\. \d+ removed, 0 left alone, 0 already gone\./);
       // Folders the installer made, such as ~/.codex/agents, may stay behind.
       assert.deepEqual(withoutDirectories(snapshot(home)), withoutDirectories(before));
     });
@@ -424,7 +507,7 @@ describe('install.sh', () => {
       const result = run(['--uninstall']);
       assert.equal(result.status, 0, result.stderr);
       assert.match(result.stdout, /Left alone: ~\/\.claude\/skills\/.* no longer points/);
-      assert.match(result.stdout, /Done\. \d+ links removed, 2 left alone, 1 already gone\./);
+      assert.match(result.stdout, /Done\. \d+ removed, 2 left alone, 1 already gone\./);
 
       const remaining = withoutDirectories(snapshot(home));
       assert.ok(
@@ -443,8 +526,8 @@ describe('install.sh', () => {
     it('removes one tool at a time and keeps current until the last one goes', () => {
       assert.equal(run().status, 0);
       assert.equal(run(['--uninstall', '--tool', 'claude']).status, 0);
-      const codexOnly = expectedLinks(home, ['codex']);
-      assertLinks(codexOnly);
+      assertLinks(expectedLinks(home, ['codex']));
+      assertCodexRoles(home);
       assert.equal(isLink(path.join(home, '.claude/skills', CLAUDE_SKILLS[0])), false);
       assert.deepEqual(
         manifestLines().toSorted(),
@@ -560,7 +643,7 @@ describe('install.sh', () => {
 
       const result = run([], { script: second });
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 0 links created, 1 replaced, \d+ already in place\./);
+      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
       assert.equal(readlinkSync(path.join(home, DATA, 'current')), path.join(scratch, 'second'));
       assert.ok(existsSync(path.join(home, '.claude/skills/alpha/SKILL.md')));
 

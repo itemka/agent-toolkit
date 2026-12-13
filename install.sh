@@ -2,12 +2,13 @@
 #
 # Installs the toolkit for the current user, or removes it again.
 #
-# It only makes symbolic links. It never reads or writes settings, credentials,
-# memory, or MCP configuration.
+# It makes symbolic links, except for the Codex role files, which it copies
+# because Codex does not load a symlinked one. It never reads or writes settings,
+# credentials, memory, or MCP configuration.
 #
 #   ~/.local/share/agent-toolkit/current  -> this checkout
 #   ~/.agents/skills/<name>               -> current/skills/<name>                  (Codex)
-#   ~/.codex/agents/<role>.toml           -> current/adapters/codex/agents/<role>.toml
+#   ~/.codex/agents/<role>.toml           copy of current/adapters/codex/agents/<role>.toml
 #   ~/.codex/AGENTS.md                    -> current/AGENTS.md  (only if absent or empty)
 #   ~/.claude/skills/<name>               -> current/adapters/claude/skills/<name>
 #   ~/.claude/agents/<role>.md            -> current/adapters/claude/agents/<role>.md
@@ -16,8 +17,9 @@
 # Safety rules:
 #   - Every destination is checked before anything is written. If one exists
 #     and is not recorded in the manifest, the installer stops and changes nothing.
-#   - Every link it creates is recorded in ~/.local/share/agent-toolkit/manifest.
-#     Uninstall removes only entries that still point at their recorded target.
+#   - Every link and copy it creates is recorded in
+#     ~/.local/share/agent-toolkit/manifest. Uninstall removes only links that
+#     still point at their recorded target and copies that are unchanged.
 #   - Each skill and role is linked on its own. A shared folder is never linked
 #     as a whole.
 #   - A non-empty CLAUDE.md or AGENTS.md is left alone; the import line to add
@@ -40,17 +42,19 @@ usage() {
 Usage: install.sh [--tool claude|codex|both] [--dry-run] [--uninstall]
 
 Links the shared skills, roles, and rules from this checkout into the Claude
-Code and Codex folders in your home directory. It makes symbolic links only.
+Code and Codex folders in your home directory. It makes symbolic links, and
+copies the Codex role files because Codex does not load linked ones. Run it
+again after a Codex role file changes.
 
 Options:
   --tool NAME   Set up claude, codex, or both (default: both).
   --dry-run     Show what would change and write nothing.
-  --uninstall   Remove the links this installer made.
+  --uninstall   Remove the links and copies this installer made.
   -h, --help    Show this help.
 
-Every link is recorded in ~/.local/share/agent-toolkit/manifest. The installer
-supports only the default folders and stops if CLAUDE_CONFIG_DIR or CODEX_HOME
-points anywhere else.
+Every link and copy is recorded in ~/.local/share/agent-toolkit/manifest. The
+installer supports only the default folders and stops if CLAUDE_CONFIG_DIR or
+CODEX_HOME points anywhere else.
 EOF
   return 0
 }
@@ -173,9 +177,24 @@ check_checkout() {
 }
 
 # --- manifest ---------------------------------------------------------------
-# One line per link: tool, destination, target, separated by tabs. The tool is
-# claude, codex, or shared. Lines are only ever appended, so the last line for a
+# One line per entry: tool, destination, value, separated by tabs. The tool is
+# claude, codex, or shared. The value is a link's target, or copy:<crc>:<bytes>
+# for a copied file. Lines are only ever appended, so the last line for a
 # destination is the one that counts. EFFECTIVE is that snapshot.
+
+# Prints what the manifest records for a copied file: its checksum and size.
+checksum() {
+  local sum
+  sum=$(cksum <"$1")
+  printf 'copy:%s' "${sum// /:}"
+  return 0
+}
+
+# The file in this checkout that a path under current stands for.
+source_of() {
+  printf '%s%s' "$CHECKOUT" "${1#"$CURRENT"}"
+  return 0
+}
 
 load_manifest() {
   local bad
@@ -207,7 +226,8 @@ manifest_lookup() {
 
 # --- plan -------------------------------------------------------------------
 # A plan row is: tool, mode, destination, target. Mode "hard" must be linked.
-# Mode "soft" is linked only when the destination is absent or empty.
+# Mode "soft" is linked only when the destination is absent or empty. Mode
+# "copy" must be a copy of the target.
 
 add_row() {
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$PLAN"
@@ -267,9 +287,46 @@ build_plan() {
       [[ -f $path ]] || continue
       name=${path##*/}
       check_name "$name"
-      add_row codex hard "$HOME/.codex/agents/$name" "$CURRENT/adapters/codex/agents/$name"
+      # Codex does not load a symlinked role file.
+      add_row codex copy "$HOME/.codex/agents/$name" "$CURRENT/adapters/codex/agents/$name"
     done
     add_row codex soft "$HOME/.codex/AGENTS.md" "$CURRENT/AGENTS.md"
+  fi
+  return 0
+}
+
+# The copy-mode half of classify. A link that an earlier install made is
+# replaced, and so is a copy that nobody has edited since it was written.
+classify_copy() {
+  local dest=$1 target=$2 found_target
+  if [[ -L $dest ]]; then
+    found_target=$(readlink "$dest")
+    if ! manifest_lookup "$dest"; then
+      ACTION=conflict
+      NOTE="already exists (a link to $found_target) and is not in the manifest"
+    elif [[ $found_target == "$M_TARGET" || $found_target == "$target" ]]; then
+      ACTION=replace
+    else
+      ACTION=conflict
+      NOTE="is recorded in the manifest, but now points at $found_target"
+    fi
+  elif [[ -e $dest ]]; then
+    if ! manifest_lookup "$dest"; then
+      ACTION=conflict
+      NOTE='already exists and is not in the manifest'
+    elif [[ ! -f $dest || $M_TARGET != copy:* ]]; then
+      ACTION=conflict
+      NOTE='is recorded in the manifest, but is not the file the installer wrote'
+    elif cmp -s -- "$(source_of "$target")" "$dest"; then
+      ACTION=same
+    elif [[ $(checksum "$dest") == "$M_TARGET" ]]; then
+      ACTION=replace
+    else
+      ACTION=conflict
+      NOTE='was edited after the installer copied it'
+    fi
+  else
+    ACTION=create
   fi
   return 0
 }
@@ -280,6 +337,10 @@ classify() {
   local mode=$1 dest=$2 target=$3 found_target
   ACTION=''
   NOTE=''
+  if [[ $mode == copy ]]; then
+    classify_copy "$dest" "$target"
+    return 0
+  fi
   if [[ -L $dest ]]; then
     found_target=$(readlink "$dest")
     if manifest_lookup "$dest" && [[ $found_target == "$M_TARGET" ]]; then
@@ -412,6 +473,40 @@ link_entry() {
   return 0
 }
 
+# Records the entry first, like link_entry. A link is removed before the copy,
+# because cp would otherwise write through it into the checkout.
+copy_entry() {
+  local action=$1 tool=$2 dest=$3 target=$4 source verb
+  source=$(source_of "$target")
+  case $action in
+    create) verb=copy ;;
+    *) verb=recopy ;;
+  esac
+  if [[ $DRY_RUN == 1 ]]; then
+    say "would $verb: $(show "$dest") <- $(show "$target")"
+    return 0
+  fi
+  [[ -d ${dest%/*} ]] || mkdir -p -- "${dest%/*}"
+  printf '%s\t%s\t%s\n' "$tool" "$dest" "$(checksum "$source")" >>"$MANIFEST"
+  if [[ -L $dest ]]; then
+    rm -- "$dest"
+  fi
+  cp -- "$source" "$dest"
+  say "$verb: $(show "$dest") <- $(show "$target")"
+  return 0
+}
+
+# Creates or replaces one destination, as a link or as a copy.
+write_entry() {
+  local action=$1 tool=$2 mode=$3 dest=$4 target=$5
+  if [[ $mode == copy ]]; then
+    copy_entry "$action" "$tool" "$dest" "$target"
+  else
+    link_entry "$action" "$tool" "$dest" "$target"
+  fi
+  return 0
+}
+
 print_hint() {
   local tool=$1 dest=$2
   say "Left alone: $(show "$dest") already exists."
@@ -440,11 +535,11 @@ apply_plan() {
       same) present=$((present + 1)) ;;
       skip) printf '%s\t%s\n' "$tool" "$dest" >>"$TMP/hints" ;;
       create)
-        link_entry "$action" "$tool" "$dest" "$target"
+        write_entry "$action" "$tool" "$mode" "$dest" "$target"
         made=$((made + 1))
         ;;
       *)
-        link_entry "$action" "$tool" "$dest" "$target"
+        write_entry "$action" "$tool" "$mode" "$dest" "$target"
         relinked=$((relinked + 1))
         ;;
     esac
@@ -455,9 +550,9 @@ apply_plan() {
   done <"$TMP/hints"
 
   if [[ $DRY_RUN == 1 ]]; then
-    say "Dry run, nothing was changed. $made links would be created, $relinked replaced, $present already in place."
+    say "Dry run, nothing was changed. $made would be created, $relinked replaced, $present already in place."
   else
-    say "Done. $made links created, $relinked replaced, $present already in place."
+    say "Done. $made created, $relinked replaced, $present already in place."
   fi
   return 0
 }
@@ -484,8 +579,16 @@ selected() {
 }
 
 remove_entry() {
-  local dest=$1 target=$2
-  if [[ -L $dest && $(readlink "$dest") == "$target" ]]; then
+  local dest=$1 target=$2 ours=0 reason='no longer points at its recorded target'
+  if [[ $target == copy:* ]]; then
+    reason='was changed after the installer copied it'
+    if [[ ! -L $dest && -f $dest && $(checksum "$dest") == "$target" ]]; then
+      ours=1
+    fi
+  elif [[ -L $dest && $(readlink "$dest") == "$target" ]]; then
+    ours=1
+  fi
+  if [[ $ours == 1 ]]; then
     if [[ $DRY_RUN == 1 ]]; then
       say "would remove: $(show "$dest")"
     else
@@ -494,7 +597,7 @@ remove_entry() {
     fi
     REMOVED=$((REMOVED + 1))
   elif [[ -e $dest || -L $dest ]]; then
-    say "Left alone: $(show "$dest") no longer points at its recorded target."
+    say "Left alone: $(show "$dest") $reason."
     LEFT=$((LEFT + 1))
   else
     GONE=$((GONE + 1))
@@ -536,7 +639,7 @@ run_uninstall() {
   done
 
   if [[ $DRY_RUN == 1 ]]; then
-    say "Dry run, nothing was changed. $REMOVED links would be removed, $LEFT left alone, $GONE already gone."
+    say "Dry run, nothing was changed. $REMOVED would be removed, $LEFT left alone, $GONE already gone."
     return 0
   fi
 
@@ -547,7 +650,7 @@ run_uninstall() {
     rm -f -- "$MANIFEST"
     rmdir -- "$DATA_DIR" 2>/dev/null || true
   fi
-  say "Done. $REMOVED links removed, $LEFT left alone, $GONE already gone."
+  say "Done. $REMOVED removed, $LEFT left alone, $GONE already gone."
   return 0
 }
 
