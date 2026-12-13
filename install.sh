@@ -296,7 +296,9 @@ build_plan() {
 }
 
 # The copy-mode half of classify. A link that an earlier install made is
-# replaced, and so is a copy that nobody has edited since it was written.
+# replaced, and so is a copy that nobody has edited since it was written. A copy
+# that already matches the source but not the recorded checksum, because its
+# edit was moved into the checkout, is copied again so the manifest records it.
 classify_copy() {
   local dest=$1 target=$2 found_target
   if [[ -L $dest ]]; then
@@ -318,7 +320,11 @@ classify_copy() {
       ACTION=conflict
       NOTE='is recorded in the manifest, but is not the file the installer wrote'
     elif cmp -s -- "$(source_of "$target")" "$dest"; then
-      ACTION=same
+      if [[ $(checksum "$dest") == "$M_TARGET" ]]; then
+        ACTION=same
+      else
+        ACTION=replace
+      fi
     elif [[ $(checksum "$dest") == "$M_TARGET" ]]; then
       ACTION=replace
     else

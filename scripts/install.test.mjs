@@ -420,6 +420,22 @@ describe('install.sh', () => {
       assert.deepEqual(snapshot(home), before);
     });
 
+    it('takes over a copy again once its edit is moved into the checkout', () => {
+      const { checkout, script } = installStandIn();
+      writeFileSync(roleCopy(), 'my own edit\n');
+      assert.equal(run([], { script }).status, 1);
+      writeFileSync(roleSource(checkout), 'my own edit\n');
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+
+      writeFileSync(roleSource(checkout), 'changed again\n');
+      assert.equal(run([], { script }).status, 0);
+      assert.equal(readFileSync(roleCopy(), 'utf8'), 'changed again\n');
+      assert.equal(run(['--uninstall'], { script }).status, 0);
+      assert.equal(existsSync(roleCopy()), false);
+    });
+
     it('leaves an edited copy behind on uninstall', () => {
       const { script } = installStandIn();
       writeFileSync(roleCopy(), 'my own edit\n');
