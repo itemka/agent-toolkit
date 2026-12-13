@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  headingSlugs,
+  isLocalTarget,
+  listLinks,
+  mapLinks,
+  splitTarget,
+} from './markdown-links.mjs';
+
+describe('listLinks', () => {
+  it('lists inline link targets with their line numbers', () => {
+    const markdown = ['See [a](a.md).', '', 'Then [b](../b.md#part "Title") and [c](c.md).'].join(
+      '\n',
+    );
+
+    assert.deepEqual(listLinks(markdown), [
+      { line: 1, target: 'a.md' },
+      { line: 3, target: '../b.md#part' },
+      { line: 3, target: 'c.md' },
+    ]);
+  });
+
+  it('skips links in fenced code blocks and inline code spans', () => {
+    const markdown = [
+      'Use `[x](skipped.md)` here.',
+      '```md',
+      '[y](fenced.md)',
+      '```',
+      '~~~',
+      '[z](tilde.md)',
+      '~~~',
+      '[kept](kept.md)',
+    ].join('\n');
+
+    assert.deepEqual(listLinks(markdown), [{ line: 8, target: 'kept.md' }]);
+  });
+
+  it('keeps a fence open until a matching marker of at least the same length', () => {
+    const markdown = ['````', '```', '[inside](inside.md)', '````', '[after](after.md)'].join('\n');
+
+    assert.deepEqual(listLinks(markdown), [{ line: 5, target: 'after.md' }]);
+  });
+});
+
+describe('mapLinks', () => {
+  it('rewrites only link targets and keeps the rest of the line', () => {
+    const markdown = 'A [link](old.md), `[code](old.md)`, and [another](old.md#x).';
+
+    const result = mapLinks(markdown, (target) => target.replace('old', 'new'));
+
+    assert.equal(result, 'A [link](new.md), `[code](old.md)`, and [another](new.md#x).');
+  });
+});
+
+describe('headingSlugs', () => {
+  it('builds GitHub-style anchors, with suffixes for repeated headings', () => {
+    const markdown = [
+      '# Plan Artifact Policy',
+      '## Step 1 - Extract',
+      '## Notes',
+      '## Notes',
+      '```',
+      '# Not A Heading',
+      '```',
+    ].join('\n');
+
+    assert.deepEqual(
+      [...headingSlugs(markdown)],
+      ['plan-artifact-policy', 'step-1---extract', 'notes', 'notes-1'],
+    );
+  });
+});
+
+describe('isLocalTarget', () => {
+  it('accepts relative paths and anchors, and rejects URLs and absolute paths', () => {
+    assert.equal(isLocalTarget('../skills/plan/SKILL.md'), true);
+    assert.equal(isLocalTarget('#section'), true);
+    assert.equal(isLocalTarget('https://example.com'), false);
+    assert.equal(isLocalTarget('mailto:someone@example.com'), false);
+    assert.equal(isLocalTarget('/etc/hosts'), false);
+  });
+});
+
+describe('splitTarget', () => {
+  it('splits a target at the first #', () => {
+    assert.deepEqual(splitTarget('a.md#part'), { fragment: 'part', path: 'a.md' });
+    assert.deepEqual(splitTarget('a.md'), { fragment: '', path: 'a.md' });
+    assert.deepEqual(splitTarget('#part'), { fragment: 'part', path: '' });
+  });
+});
