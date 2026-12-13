@@ -24,8 +24,9 @@ allowlisted in `scripts/check.mjs`.
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
   below.
 
-Adapters stay thin. They name their source with a path under `~/.local/share/agent-toolkit/current/`,
-the install location that points at a checkout of this repository.
+Adapters stay thin. They name their source with a path under
+`~/.local/share/agent-toolkit/current/`, which points at the toolkit folder: the folder where you
+cloned agent-toolkit.
 
 ## Install
 
@@ -58,29 +59,30 @@ How it stays safe:
   unchanged, and reports the ones it left alone. It keeps the folders it made, and it does not bring
   back an empty `CLAUDE.md` or `AGENTS.md` that it replaced. `--tool` limits an uninstall to one
   tool.
-- It stops if you edited a copied role file. Move your edit into the adapter in the checkout, or
-  move the file away, and run it again.
+- It stops if you edited a copied role file. Move your edit into the adapter in the toolkit folder,
+  or move the file away, and run it again.
 - It supports only the default folders `~/.claude` and `~/.codex`, and stops if `CLAUDE_CONFIG_DIR`
   or `CODEX_HOME` points anywhere else.
 - It never reads or writes settings, credentials, memory, or MCP configuration.
 
 Run `./install.sh` again after you pull a change that adds a skill or role, and after you edit or
 pull a change to a file in `adapters/codex/agents/`, because those are copies. Entries that are
-already in place are skipped. Running it from a different checkout moves `current` to that checkout.
+already in place are skipped. Running it from another clone of agent-toolkit moves `current` to that
+clone.
 
 ### The whole picture
 
-Your checkout holds the real files. The installer makes the entries under `~`. `→` is a symbolic
-link.
+`<toolkit-folder>` holds the real files. The installer makes the entries under `~`. `→` is a
+symbolic link.
 
 ```text
-<your checkout>/                      the real files
+<toolkit-folder>/                     the real files
 ├── AGENTS.md                         always-on rules, built from rules/
 ├── skills/  agents/  checklists/  rules/
 └── adapters/claude/{skills,agents}/  adapters/codex/agents/
 
 ~/.local/share/agent-toolkit/
-├── current  → <your checkout>
+├── current  → <toolkit-folder>
 └── manifest                          every link and copy the installer made
 
 ~/.claude/                            Claude Code
@@ -95,8 +97,8 @@ link.
 ~/.agents/skills/<name> → current/skills/<name>   (Codex skills)
 ```
 
-The adapters and skills read their source through `current`, so an edit in your checkout reaches
-every project at once. The Codex role files are copies, so run the installer again after you
+The adapters and skills read their source through `current`, so an edit in the toolkit folder
+reaches every project at once. The Codex role files are copies, so run the installer again after you
 change one. Nothing else in your home folder changes.
 
 ## Commands

@@ -322,7 +322,7 @@ classify_copy() {
   elif [[ -e $dest ]]; then
     if is_toolkit_file "$dest"; then
       ACTION=conflict
-      NOTE="is the toolkit's own file, because a folder on its path links into the checkout"
+      NOTE="is the toolkit's own file, because a folder on its path links into the toolkit folder"
     elif ! manifest_lookup "$dest"; then
       ACTION=conflict
       NOTE='already exists and is not in the manifest'

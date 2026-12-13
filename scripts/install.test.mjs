@@ -144,7 +144,7 @@ const makeCheckout = (directory) => {
   return path.join(directory, 'install.sh');
 };
 
-// The role file in a stand-in checkout.
+// The role file in a stand-in toolkit folder.
 const roleSource = (checkout) => path.join(checkout, 'adapters/codex/agents/planner.toml');
 
 describe('install.sh', () => {
@@ -178,7 +178,7 @@ describe('install.sh', () => {
   const firstClaudeSkill = () => path.join(home, '.claude/skills', CLAUDE_SKILLS[0]);
   const roleCopy = () => path.join(home, '.codex/agents/planner.toml');
 
-  // A stand-in checkout installed once, the way each copied-role case starts.
+  // A stand-in toolkit folder installed once, the way each copied-role case starts.
   const installStandIn = () => {
     const checkout = path.join(scratch, 'checkout');
     const script = makeCheckout(checkout);
@@ -420,7 +420,7 @@ describe('install.sh', () => {
       assert.deepEqual(snapshot(home), before);
     });
 
-    it('takes over a copy again once its edit is moved into the checkout', () => {
+    it('takes over a copy again once its edit is moved into the toolkit folder', () => {
       const { checkout, script } = installStandIn();
       writeFileSync(roleCopy(), 'my own edit\n');
       assert.equal(run([], { script }).status, 1);
@@ -458,7 +458,7 @@ describe('install.sh', () => {
       assert.deepEqual(snapshot(home), before);
     });
 
-    it('never touches the checkout when the roles folder links into it', () => {
+    it('never touches the toolkit folder when the roles folder links into it', () => {
       const { checkout, script } = installStandIn();
       const roles = path.join(home, '.codex/agents');
       rmSync(roles, { recursive: true });
