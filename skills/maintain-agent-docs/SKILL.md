@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-09-17'
+  last-reviewed: '2026-12-15'
 ---
 
 # Maintain Agent Docs
@@ -48,7 +48,7 @@ Single source of truth for the AI-agent docs structure. Other files should refer
 - `.agents/rules/` are short because every agent loads them on every session. Keep wording tight.
 - `.agents/hooks/` holds concrete reusable hook scripts and hook operational notes. Design guidance lives in skills, not in hooks.
 - `.claude/`, `.codex/`, `.cursor/`, and `.github/` adapters are thin pointers into `.agents/`. They never copy skill bodies.
-- `.claude/rules/` holds Claude-native path-scoped rules: `paths` globs in frontmatter, product behavior only, size-checked by `scripts/check-adapters.mjs`. Scope and review date are set by [ADR-0004](../../../docs/adr/0004-path-scoped-claude-rules.md).
+- Path-scoped rules (`.claude/rules/` with `paths` frontmatter) stay short and hold product behavior only.
 - `AGENTS.md` and `CLAUDE.md` are thin entry points; they import or link `.agents/` and do not contain workflows.
 
 ## Instruction Surface Selection
@@ -56,7 +56,7 @@ Single source of truth for the AI-agent docs structure. Other files should refer
 Choose the surface from what the instruction has to do, before deciding which folder the file goes in.
 
 - **Applies to every session and every task** → entry-point instructions (`AGENTS.md`, `CLAUDE.md`) and `.agents/rules/`. Keep them short, because they load whether or not they apply.
-- **Applies to a file type or area wherever it lives** → a path-scoped rule in the tool's rules directory, within the bounds of [ADR-0004](../../../docs/adr/0004-path-scoped-claude-rules.md). Conditional loading is the point; splitting an entry-point file into imports does not reduce context, because imports are inlined eagerly when the file loads. A rule that declares no `paths` is an always-on surface wearing a rule's clothing.
+- **Applies to a file type or area wherever it lives** → a path-scoped rule in the tool's rules directory. Conditional loading is the point; splitting an entry-point file into imports does not reduce context, because imports are inlined eagerly when the file loads. A rule that declares no `paths` is an always-on surface wearing a rule's clothing.
 - **A multi-step procedure run on demand** → a skill.
 - **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files concatenate rather than override, so a project file does not reliably win over a user file and two contradictory instructions have no guaranteed winner. Remove the conflict instead of relying on load order.
 - **Must shape what the agent writes** → always-loaded context. Tool-event hooks fire around tool calls and can gate an action but cannot guide generation. Prompt- and session-event hooks can inject context, which suits dynamic state such as git status rather than a standing convention.
@@ -81,7 +81,7 @@ Run this when the change touches AI-agent guidance (`.agents/`, `.claude/`, `.co
 
 1. Inspect the in-scope files plus their neighbors.
 2. Run the `Freshness Window` above before editing.
-3. When the change adds a new surface — a skill, role spec, checklist, rule, hook, or tool adapter — check it first against [ADR-0003](../../../docs/adr/0003-ai-agent-surface-promotion-bar.md): all four promotion criteria (repetition, trigger, contract, validation) or a stated time-boxed pilot, and the standing-rejections table. Prefer extending an existing surface over adding one.
+3. When the change adds a new surface — a skill, role spec, checklist, rule, hook, or tool adapter — check it first against the promotion bar. Add a new surface only when all four hold: **repetition** (done by hand 2–3 times), **trigger** (a clear condition, distinct from every existing surface), **contract** (stated inputs and outputs, no duplicate home), and **validation** (a way to tell it worked). Otherwise run a time-boxed pilot with a stated date to keep or remove it. Prefer extending an existing surface over adding one.
 4. Compare the current layout against `AI-Agent Docs Layout` and the latest official guidance. If official docs or recent best practices suggest a materially better structure, surface the trade-off and recommend keep-or-change. Do not silently restructure.
 5. Look for duplicated guidance across skills, agents, checklists, rules, hooks, and tool adapters. Move durable content into the matching skill; leave other surfaces as thin pointers.
 6. Look for stale links, stale references to removed or renamed folders/skills, broken relative paths, and dead anchors.
@@ -98,8 +98,8 @@ Run this when the change touches AI-agent guidance (`.agents/`, `.claude/`, `.co
     - Codex and Claude both discover skills by directory location; keep `.agents/skills/<name>/` and `.claude/skills/<name>/` aligned when adding or renaming a portable skill.
     - Skill descriptions are loaded before full bodies and may be shortened in large skill sets, so keep the first sentence specific.
     - Claude slash-skill command names come from adapter directories, not from portable frontmatter alone.
-    - A skill is a directory whose entrypoint is `SKILL.md`. A flat `.md` file dropped into a skills directory registers nothing. Flat-file commands are the older form of the same surface and a skill wins a name collision with a command, so this repo keeps skills only.
-    - A subagent file whose opening `---` is not the first line, or that has no `name`, is skipped as documentation and never reported; a malformed `name` or a missing `description` reaches only the debug log. Because every one of these fails silently at runtime, `pnpm run check:adapters` asserts them — run it after editing `.claude/agents/`, and do not rely on noticing the agent is missing.
+    - A skill is a directory whose entrypoint is `SKILL.md`. A flat `.md` file dropped into a skills directory registers nothing. Flat-file commands are the older form of the same surface and a skill wins a name collision with a command, so prefer skills.
+    - A subagent file whose opening `---` is not the first line, or that has no `name`, is skipped as documentation and never reported; a malformed `name` or a missing `description` reaches only the debug log. Because every one of these fails silently at runtime, a check should assert them: the toolkit's `npm run check` does for toolkit adapters, and a project can use its own adapter check if it has one. Run it after editing `.claude/agents/`, and do not rely on noticing the agent is missing.
 11. Keep `SKILL.md` bodies concise. Move large references, examples, or templates into supporting files when a skill grows too large.
 
 ## Skill Behavior Validation

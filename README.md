@@ -2,12 +2,6 @@
 
 Shared agent skills, roles, checklists, and rules, with thin adapters for Claude Code and Codex.
 
-## Status
-
-Some skills, roles and checklists still contain project-specific examples and links to files outside
-this repository. A content cleanup will remove them. Until then the known broken links are
-allowlisted in `scripts/check.mjs`.
-
 ## Layout
 
 - `skills/<name>/` holds the canonical skills. Each has a `SKILL.md` with spec-only frontmatter,
@@ -149,7 +143,7 @@ files. It verifies:
   right names and descriptions;
 - read-only roles keep their `disallowedTools` and `sandbox_mode`;
 - every adapter points at an existing file under the install location;
-- every relative Markdown link, templates included, resolves, apart from the allowlisted ones;
+- every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;
 - this README lists every skill, role, checklist, and adapter file.
 

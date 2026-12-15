@@ -14,7 +14,7 @@ Use for diff-focused reviews. Lead with blocking issues and keep suggestions sma
 - Are route handlers thin where the repo expects service or repository layers?
 - Is new abstraction justified by real duplication or complexity?
 - Does any function, class, or module accumulate unrelated responsibilities, or reach repeatedly into another object's internals instead of asking it for behavior?
-- Does every workspace package imported by the diff (`@workspaces/...`) appear as a declared `workspace:*` dependency in the consuming package's manifest, not just a resolvable TypeScript path alias?
+- In a monorepo, is every internal package the diff imports declared as a dependency of the package that uses it, not only reachable through a path alias?
 
 ## Typing
 
@@ -57,8 +57,7 @@ Use for diff-focused reviews. Lead with blocking issues and keep suggestions sma
 ## Docs
 
 - Are README, API examples, migration notes, or comments updated when behavior changes?
-- If the diff adds/removes/renames an app, container, external dependency, data store, or public API boundary, is `docs/architecture/workspace.dsl` updated and re-exported (`pnpm run arch`)?
-- If the diff changes a request flow, call sequence, state transitions, or retry/error/async behavior for a feature that already has a diagram, is the matching `workspaces/<area>/<workspace>/docs/<flow>.md` updated? See the [architecture-diagrams skill](../skills/architecture-diagrams/SKILL.md).
+- If the diff changes system boundaries (apps, services, data stores, external dependencies, public APIs) or a flow that already has a diagram, are the matching architecture docs or diagrams updated, through the project's own generator or workflow if it has one?
 
 ## Agent / Tooling
 
@@ -78,7 +77,7 @@ Run after drafting findings, before delivering the review.
 - Every finding has a real file and line that can be re-located in the diff.
 - Every finding has a verbatim evidence quote, not a paraphrase.
 - No finding speculates about behavior not visible in the diff or inspected nearby context.
-- Severity matches the [Severity & Confidence](#severity--confidence) table; must-fix findings are high confidence.
+- Severity matches the [Severity & Confidence](../skills/code-review/SKILL.md#severity--confidence) table; must-fix findings are high confidence.
 - No duplicate findings — merge entries that share a root cause.
 - No finding requests an unrelated refactor, rename, or dependency change.
 - Mechanical style issues (formatter or linter territory) are not flagged.

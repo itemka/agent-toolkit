@@ -59,18 +59,9 @@ const READ_ONLY_ROLES = new Set([
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
 
-// Known problems in the skill, role, and checklist content, kept until a content
-// cleanup, so each entry is allowed for now. An entry that stops being a
-// problem must be removed, and the check fails until it is.
-const ALLOWED_BROKEN_LINKS = new Set([
-  'agents/delivery.md -> ../../docs/templates/release-notes.md',
-  'agents/task-analyst.md -> ../rules/repo-map.md',
-  'checklists/code-review.md -> ../skills/architecture-diagrams/SKILL.md',
-  'skills/configuring-mcp/SKILL.md -> ../../../docs/mcp-servers.md',
-  'skills/configuring-mcp/SKILL.md -> ../../../docs/mcp-servers.md#personal-servers',
-  'skills/maintain-agent-docs/SKILL.md -> ../../../docs/adr/0003-ai-agent-surface-promotion-bar.md',
-  'skills/maintain-agent-docs/SKILL.md -> ../../../docs/adr/0004-path-scoped-claude-rules.md',
-]);
+// Known description differences between a skill or role and its adapters, kept
+// until a content cleanup, so each entry is allowed for now. An entry that
+// stops being a problem must be removed, and the check fails until it is.
 const ALLOWED_DESCRIPTION_DRIFT = new Set([
   // Wrapper says `/improve-token-usage`, the canonical skill says `improve-token-usage`.
   'skill:improve-token-usage',
@@ -454,23 +445,12 @@ const linkProblem = (file, target) => {
 };
 
 const checkLinks = (report) => {
-  const allowedSeen = new Set();
   for (const file of walk('.').filter((entry) => entry.endsWith('.md'))) {
     for (const { line, target } of listLinks(read(file))) {
       if (!isLocalTarget(target)) continue;
       const problem = linkProblem(file, target);
-      const key = `${file} -> ${target}`;
-      if (ALLOWED_BROKEN_LINKS.has(key)) {
-        allowedSeen.add(key);
-        if (problem === null)
-          report(`${file}:${line}: ${target} now resolves; remove it from the allowlist`);
-      } else if (problem !== null) {
-        report(`${file}:${line}: ${target} ${problem}`);
-      }
+      if (problem !== null) report(`${file}:${line}: ${target} ${problem}`);
     }
-  }
-  for (const key of ALLOWED_BROKEN_LINKS) {
-    if (!allowedSeen.has(key)) report(`allowlist entry "${key}" matches no link; remove it`);
   }
 };
 
