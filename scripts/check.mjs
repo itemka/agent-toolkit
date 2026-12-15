@@ -138,7 +138,9 @@ const read = (relativePath) => {
 // True for a tracked file, a folder that holds one, and the root. A path that
 // leaves the repository, or that only an untracked file would satisfy, is false.
 const exists = (relativePath) => {
-  const normalized = path.posix.normalize(relativePath).replace(/\/+$/, '');
+  // normalize leaves at most one trailing slash.
+  const cleaned = path.posix.normalize(relativePath);
+  const normalized = cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
   return normalized === '.' || trackedSet.has(normalized) || trackedDirectories.has(normalized);
 };
 
