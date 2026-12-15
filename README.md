@@ -140,7 +140,11 @@ npm test               # run the script and installer tests
 shellcheck install.sh  # lint the installer
 ```
 
-`npm run check` verifies:
+`npm run check` needs git. It reads only the files that Git tracks (`git ls-files --cached`), taken
+from the working tree, so an edit counts before you commit it, but an untracked or ignored file
+never changes the result. A new file is checked after `git add`. The check prints a note when
+untracked files sit in the toolkit folders, and stops with a clear message when git cannot list the
+files. It verifies:
 
 - skill frontmatter is YAML with spec-only keys, and each name matches its directory;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the

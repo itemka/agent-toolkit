@@ -24,9 +24,14 @@ const rebaseLinks = (markdown, sourcePath) =>
     return fragment === '' ? rebased : `${rebased}#${fragment}`;
   });
 
-export const buildAgentsMd = (root = ROOT) => {
+// `readSource` takes a path relative to the root. The check passes its own, so
+// that the build reads only files Git tracks.
+export const buildAgentsMd = (
+  root = ROOT,
+  readSource = (source) => readFileSync(path.join(root, source), 'utf8'),
+) => {
   const sections = AGENTS_MD_SOURCES.map((source) =>
-    rebaseLinks(readFileSync(path.join(root, source), 'utf8').trimEnd(), source),
+    rebaseLinks(readSource(source).trimEnd(), source),
   );
   return `${BANNER}\n\n${sections.join('\n\n')}\n`;
 };
