@@ -57,7 +57,7 @@ Use for diff-focused reviews. Lead with blocking issues and keep suggestions sma
 ## Docs
 
 - Are README, API examples, migration notes, or comments updated when behavior changes?
-- If the diff changes system boundaries (apps, services, data stores, external dependencies, public APIs) or a flow that already has a diagram, are the matching architecture docs or diagrams updated, through the project's own generator or workflow if it has one?
+- If the diff changes system boundaries (apps, services, data stores, external dependencies, public APIs), or the call sequence, state transitions, or retry, error, or async behavior of a flow that already has a diagram, are the matching architecture docs or diagrams updated, through the project's own generator or workflow if it has one?
 
 ## Agent / Tooling
 

@@ -39,6 +39,5 @@ Validation:
 For an incompatible API, schema, event, or config change, add a final footer. Leave it out for compatible changes, because any `BREAKING CHANGE:` footer marks the commit as breaking:
 
 ```text
-BREAKING CHANGE:
-- Describe the incompatible change and how to migrate.
+BREAKING CHANGE: describe the incompatible change and how to migrate.
 ```

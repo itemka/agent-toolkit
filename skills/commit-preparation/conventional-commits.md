@@ -62,4 +62,4 @@ docs(api): document pagination parameters
 chore(docs): reorganize setup notes
 ```
 
-Use `BREAKING CHANGE:` in the body when a public API, schema, event, or config contract changes incompatibly.
+Use a `BREAKING CHANGE:` footer when a public API, schema, event, or config contract changes incompatibly.
