@@ -6,7 +6,7 @@
 // 3. Every role has exactly one Claude adapter and one Codex adapter that point
 //    at their source, keep the `repo-` name, and keep their read-only controls.
 // 4. Every relative Markdown link resolves, templates included.
-// 5. The committed AGENTS.md matches a fresh `npm run build:agents`.
+// 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
 //
 // It reads only the files Git tracks (`git ls-files --cached`), from the working
@@ -22,7 +22,6 @@ import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { parseDocument } from 'yaml';
 
-import { AGENTS_MD_SOURCES, buildAgentsMd } from './build-agents-md.mjs';
 import { headingSlugs, isLocalTarget, listLinks, splitTarget } from './lib/markdown-links.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -79,7 +78,7 @@ const ALLOWED_DESCRIPTION_DRIFT = new Set([
   'role:maintain-agent-docs',
 ]);
 
-const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
+const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
 const GIT_OPTIONS = {
   encoding: 'utf8',
@@ -476,18 +475,8 @@ const checkLinks = (report) => {
 };
 
 const checkAgentsMd = (report) => {
-  if (!exists('AGENTS.md')) {
-    report('AGENTS.md is missing; run `npm run build:agents`');
-    return;
-  }
-  const missing = AGENTS_MD_SOURCES.filter((source) => !exists(source));
-  for (const source of missing)
-    report(`${source} is missing, so AGENTS.md cannot be built from it`);
-  if (missing.length === 0 && read('AGENTS.md') !== buildAgentsMd(ROOT, read)) {
-    report(
-      'AGENTS.md differs from a fresh build; run `npm run build:agents` and commit the result',
-    );
-  }
+  if (!exists('AGENTS.md'))
+    report('AGENTS.md is missing; the installer links it as the always-on rules');
 };
 
 const checkReadme = (report) => {
@@ -500,9 +489,7 @@ const checkReadme = (report) => {
   for (const file of files) {
     if (!readme.includes(`\`${file}\``)) report(`README.md does not list \`${file}\``);
   }
-  const mentioned = [
-    ...readme.matchAll(/`((?:skills|agents|checklists|rules|adapters)\/[^`\s<>*]+)`/g),
-  ];
+  const mentioned = [...readme.matchAll(/`((?:skills|agents|checklists|adapters)\/[^`\s<>*]+)`/g)];
   for (const [, file] of mentioned) {
     if (!exists(file)) report(`README.md lists \`${file}\`, which does not exist`);
   }

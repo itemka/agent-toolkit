@@ -5,14 +5,14 @@ metadata:
   created: '2026-07-15'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-09-17'
+  last-reviewed: '2026-12-15'
 ---
 
 # Coding Discipline
 
 Use this workflow to make non-trivial engineering work auditable: ground decisions in repository evidence, state the intended outcome, control scope, and demonstrate completion.
 
-Treat the always-on [project rules](../../rules/project.md) and [change discipline](../../rules/change-discipline.md) as authoritative.
+Treat the always-on [project rules](../../AGENTS.md#project-rules) and [change discipline](../../AGENTS.md#change-discipline) as authoritative.
 
 Pair this cross-cutting workflow with the task-specific skill that owns the detailed procedure and output, such as [implement](../implement/SKILL.md), [debug](../debug/SKILL.md), [refactor](../refactor/SKILL.md), [code-review](../code-review/SKILL.md), or [validate](../validate/SKILL.md).
 

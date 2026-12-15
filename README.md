@@ -13,13 +13,12 @@ allowlisted in `scripts/check.mjs`.
 - `skills/<name>/` holds the canonical skills. Each has a `SKILL.md` with spec-only frontmatter,
   plus any templates and licence files.
 - `agents/<name>.md` holds the canonical role specs.
-- `checklists/` and `rules/` hold the shared checklists and the always-on rules.
+- `checklists/` holds the shared checklists.
 - `adapters/claude/skills/<name>/SKILL.md` is the Claude Code wrapper for each skill.
 - `adapters/claude/agents/<name>.md` and `adapters/codex/agents/<name>.toml` are the role adapters.
   Their names are `repo-<name>`. Read-only roles keep `disallowedTools: Edit, Write` in Claude Code
   and `sandbox_mode = "read-only"` in Codex.
-- `AGENTS.md` is generated. It joins `rules/project.md` and `rules/change-discipline.md`, with
-  relative links rewritten for the repository root. Do not edit it by hand.
+- `AGENTS.md` holds the always-on rules, which every session loads.
 
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
   below.
@@ -98,8 +97,8 @@ symbolic link.
 
 ```text
 <toolkit-folder>/                     the real files
-├── AGENTS.md                         always-on rules, built from rules/
-├── skills/  agents/  checklists/  rules/
+├── AGENTS.md                         always-on rules
+├── skills/  agents/  checklists/
 └── adapters/claude/{skills,agents}/  adapters/codex/agents/
 
 ~/.local/share/agent-toolkit/
@@ -131,7 +130,6 @@ to lint the installer yourself.
 
 ```sh
 npm ci
-npm run build:agents   # rewrite AGENTS.md from rules/
 npm run check          # validate everything below
 npm run format:check   # check formatting with Prettier
 npm run format         # fix formatting with Prettier
@@ -152,12 +150,12 @@ files. It verifies:
 - read-only roles keep their `disallowedTools` and `sandbox_mode`;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves, apart from the allowlisted ones;
-- `AGENTS.md` equals a fresh build;
-- this README lists every skill, role, checklist, rule, and adapter file.
+- `AGENTS.md` exists;
+- this README lists every skill, role, checklist, and adapter file.
 
 ## Files and owners
 
-Every skill, role, checklist, rule, and adapter file is listed once, under the skill or role that owns it. The check fails when a file is
+Every skill, role, checklist, and adapter file is listed once, under the skill or role that owns it. The check fails when a file is
 missing here or listed here but gone.
 
 ### Skills
@@ -212,10 +210,3 @@ Owner: the shared checklists, used by the roles and skills that link to them.
 - `checklists/pr-readiness.md`
 - `checklists/security-review.md`
 - `checklists/tests.md`
-
-### Rules
-
-Owner: the always-on rules, joined into `AGENTS.md`.
-
-- `rules/change-discipline.md`
-- `rules/project.md`

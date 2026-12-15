@@ -11,7 +11,7 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/main
 When this skill is selected:
 
 1. Read `AGENTS.md`.
-2. Read `~/.local/share/agent-toolkit/current/README.md` and the rules under `~/.local/share/agent-toolkit/current/rules/`.
+2. Read `~/.local/share/agent-toolkit/current/README.md` and `~/.local/share/agent-toolkit/current/AGENTS.md`.
 3. Read `~/.local/share/agent-toolkit/current/skills/maintain-agent-docs/SKILL.md`.
 4. Follow the `~/.local/share/agent-toolkit/current` skill as the source of truth, including its freshness window and structural review.
 5. Keep Claude-specific files as thin adapters into `~/.local/share/agent-toolkit/current/`.

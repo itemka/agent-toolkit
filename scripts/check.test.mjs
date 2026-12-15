@@ -26,7 +26,6 @@ const COPIED = new Set([
   'skills',
   'agents',
   'checklists',
-  'rules',
   'adapters',
   'scripts',
   'AGENTS.md',
@@ -185,7 +184,7 @@ describe('check', () => {
 
   it('rejects a broken relative link and a missing heading anchor', () => {
     const file = 'checklists/tests.md';
-    write(file, `${read(file)}\n[gone](missing.md) and [part](../rules/project.md#no-such-part)\n`);
+    write(file, `${read(file)}\n[gone](missing.md) and [part](../AGENTS.md#no-such-part)\n`);
 
     assertFails(/missing\.md target does not exist/);
     assertFails(/no heading matches #no-such-part/);
@@ -198,10 +197,10 @@ describe('check', () => {
     assertFails(/\.\.\/rules\/repo-map\.md now resolves; remove it from the allowlist/);
   });
 
-  it('rejects an AGENTS.md that differs from a fresh build', () => {
-    write('AGENTS.md', `${read('AGENTS.md')}\nHand edit.\n`);
+  it('rejects a missing AGENTS.md', () => {
+    rmSync(path.join(root, 'AGENTS.md'));
 
-    assertFails(/AGENTS\.md differs from a fresh build/);
+    assertFails(/AGENTS\.md is missing/);
   });
 
   it('rejects a README that misses a toolkit file', () => {
@@ -295,10 +294,10 @@ describe('check', () => {
       assertFails(/\.\.\/checklists\/tests\.md target does not exist/);
     });
 
-    it('names a rule file that is not tracked when it builds AGENTS.md', () => {
-      git(root, 'rm', '--cached', '-q', 'rules/project.md');
+    it('does not count an AGENTS.md that is not tracked', () => {
+      git(root, 'rm', '--cached', '-q', 'AGENTS.md');
 
-      assertFails(/rules\/project\.md is missing, so AGENTS\.md cannot be built from it/);
+      assertFails(/AGENTS\.md is missing/);
     });
 
     it('stops with a clear message when it is not in a Git repository', () => {
