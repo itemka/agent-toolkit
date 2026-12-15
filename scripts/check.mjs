@@ -81,12 +81,18 @@ const ALLOWED_DESCRIPTION_DRIFT = new Set([
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
 
-const git = (...args) =>
-  execFileSync('git', ['-C', ROOT, ...args], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+const GIT_OPTIONS = {
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+  stdio: ['ignore', 'pipe', 'pipe'],
+};
+
+// Git is found through PATH, like every other tool a developer runs in this
+// checkout. The command name and the arguments are fixed and nothing from
+// outside reaches them, so Sonar's S4036 (a writeable PATH) does not apply to a
+// script that runs on the developer's own machine and in CI. The marker below
+// must stay on the line of the call, because that is the line Sonar reports.
+const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], GIT_OPTIONS); // NOSONAR
 
 // The files Git tracks, relative to the repository root. A file that is tracked
 // but gone from the working tree counts as missing, which the checks then report.
