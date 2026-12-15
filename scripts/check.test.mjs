@@ -190,13 +190,6 @@ describe('check', () => {
     assertFails(/no heading matches #no-such-part/);
   });
 
-  it('asks to drop an allowlisted link once it resolves', () => {
-    write('rules/repo-map.md', '# Repo Map\n');
-    track('rules/repo-map.md');
-
-    assertFails(/\.\.\/rules\/repo-map\.md now resolves; remove it from the allowlist/);
-  });
-
   it('rejects a missing AGENTS.md', () => {
     rmSync(path.join(root, 'AGENTS.md'));
 

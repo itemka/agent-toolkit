@@ -13,7 +13,7 @@ Turn an initial request into a clear, actionable task brief before planning or c
 ## Pairs With
 
 - [plan skill](../skills/plan/SKILL.md)
-- [repo map](../rules/repo-map.md)
+- The project's repo map, README, or docs index, if it has one.
 
 ## Output Contributions
 
