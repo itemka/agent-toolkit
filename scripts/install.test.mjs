@@ -17,6 +17,7 @@ import {
   readdirSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -128,6 +129,40 @@ const snapshot = (root) => {
 };
 const withoutDirectories = (lines) => lines.filter((line) => !line.startsWith('dir '));
 
+// The closing line of an install.
+const summary = (created, replaced, removed = 0, left = 0) =>
+  new RegExp(
+    String.raw`^Done\. ${created} created, ${replaced} replaced, \d+ already in place, ${removed} removed, ${left} left alone\.$`,
+    'm',
+  );
+
+// A second skill and a second role, in the places the installer links or copies
+// from, and where it puts them. The skill name uses every kind of character a
+// name may have.
+const EXTRA_SOURCES = [
+  'skills/beta-2.0_a/SKILL.md',
+  'adapters/claude/skills/beta-2.0_a/SKILL.md',
+  'adapters/claude/agents/reviewer.md',
+  'adapters/codex/agents/reviewer.toml',
+];
+const EXTRA_DESTINATIONS = [
+  '.claude/skills/beta-2.0_a',
+  '.agents/skills/beta-2.0_a',
+  '.claude/agents/reviewer.md',
+  '.codex/agents/reviewer.toml',
+];
+
+// Takes the extra skill and role out of a stand-in toolkit folder.
+const dropExtras = (checkout) => {
+  for (const source of EXTRA_SOURCES) {
+    const isSkill = source.endsWith('/SKILL.md');
+    rmSync(path.join(checkout, isSkill ? path.dirname(source) : source), {
+      force: true,
+      recursive: true,
+    });
+  }
+};
+
 const write = (file, content = 'unrelated\n') => {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, content);
@@ -177,6 +212,8 @@ describe('install.sh', () => {
 
   const firstClaudeSkill = () => path.join(home, '.claude/skills', CLAUDE_SKILLS[0]);
   const roleCopy = () => path.join(home, '.codex/agents/planner.toml');
+  const isPresent = (destination) =>
+    isLink(path.join(home, destination)) || existsSync(path.join(home, destination));
 
   // A stand-in toolkit folder installed once, the way each copied-role case starts.
   const installStandIn = () => {
@@ -186,10 +223,26 @@ describe('install.sh', () => {
     return { checkout, script };
   };
 
+  // The stand-in folder with the extra skill and role added, installed once.
+  const installWithExtras = () => {
+    const checkout = path.join(scratch, 'checkout');
+    const script = makeCheckout(checkout);
+    for (const file of EXTRA_SOURCES) write(path.join(checkout, file));
+    const result = run([], { script });
+    assert.equal(result.status, 0, result.stderr);
+    for (const destination of EXTRA_DESTINATIONS) {
+      assert.ok(isPresent(destination), destination);
+    }
+    return { checkout, script };
+  };
+
   const manifestLines = () =>
     readFileSync(path.join(home, DATA, 'manifest'), 'utf8')
       .trimEnd()
       .split('\n');
+
+  const recorded = (destination) =>
+    manifestLines().some((line) => line.split('\t')[1] === path.join(home, destination));
 
   // Files the installer must never touch, including bytes that are not text.
   const seedUnrelated = () => {
@@ -288,7 +341,7 @@ describe('install.sh', () => {
       const result = run();
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(snapshot(home), before);
-      assert.match(result.stdout, /Done\. 0 created, 0 replaced, \d+ already in place\./);
+      assert.match(result.stdout, summary(0, 0));
     });
 
     it('puts back a link the user deleted, without duplicating the manifest', () => {
@@ -396,7 +449,7 @@ describe('install.sh', () => {
 
       const result = run([], { script });
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.match(result.stdout, summary(0, 1));
       assert.equal(isLink(roleCopy()), false);
       assert.deepEqual(snapshot(checkout), before);
     });
@@ -406,7 +459,7 @@ describe('install.sh', () => {
       writeFileSync(roleSource(checkout), 'changed\n');
       const result = run([], { script });
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.match(result.stdout, summary(0, 1));
       assert.equal(readFileSync(roleCopy(), 'utf8'), 'changed\n');
     });
 
@@ -427,7 +480,7 @@ describe('install.sh', () => {
       writeFileSync(roleSource(checkout), 'my own edit\n');
       const result = run([], { script });
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.match(result.stdout, summary(0, 1));
 
       writeFileSync(roleSource(checkout), 'changed again\n');
       assert.equal(run([], { script }).status, 0);
@@ -489,6 +542,225 @@ describe('install.sh', () => {
       writeFileSync(roleSource(checkout), 'changed\n');
       assert.equal(run(['--uninstall'], { script }).status, 0);
       assert.equal(existsSync(roleCopy()), false);
+    });
+  });
+
+  describe('entries the toolkit no longer has', () => {
+    it('removes the links and the role copy of a skill and a role that were dropped', () => {
+      seedUnrelated();
+      const { checkout, script } = installWithExtras();
+      const unrelated = snapshot(home).filter((line) => line.includes('.bashrc'));
+      dropExtras(checkout);
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      for (const destination of EXTRA_DESTINATIONS) {
+        assert.equal(isPresent(destination), false, destination);
+        assert.equal(recorded(destination), false, destination);
+        assert.ok(
+          result.stdout.split('\n').includes(`remove: ~/${destination} (no longer in the toolkit)`),
+          result.stdout,
+        );
+      }
+      assert.match(result.stdout, summary(0, 0, 4));
+
+      // What the toolkit still has, and what is not the toolkit's, stays.
+      assert.ok(isLink(path.join(home, '.claude/skills/alpha')));
+      assert.ok(isLink(path.join(home, '.agents/skills/alpha')));
+      assert.ok(isLink(path.join(home, '.claude/agents/planner.md')));
+      assert.equal(readFileSync(roleCopy(), 'utf8'), 'unrelated\n');
+      assert.ok(existsSync(path.join(home, '.claude/skills/mine/SKILL.md')));
+      assert.ok(existsSync(path.join(home, '.codex/agents/mine.toml')));
+      for (const line of unrelated) assert.ok(snapshot(home).includes(line));
+
+      // The next run has nothing left to do, and the toolkit's own files are untouched.
+      const before = snapshot(home);
+      const again = run([], { script });
+      assert.equal(again.status, 0, again.stderr);
+      assert.match(again.stdout, summary(0, 0));
+      assert.deepEqual(snapshot(home), before);
+
+      assert.equal(run(['--uninstall'], { script }).status, 0);
+      assert.equal(existsSync(path.join(home, DATA, 'manifest')), false);
+    });
+
+    it('swaps the old name for the new one when a skill and a role are renamed', () => {
+      const { checkout, script } = installStandIn();
+      const move = (from, to) => renameSync(path.join(checkout, from), path.join(checkout, to));
+      move('skills/alpha', 'skills/kit-alpha');
+      move('adapters/claude/skills/alpha', 'adapters/claude/skills/kit-alpha');
+      move('adapters/claude/agents/planner.md', 'adapters/claude/agents/kit-planner.md');
+      move('adapters/codex/agents/planner.toml', 'adapters/codex/agents/kit-planner.toml');
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, summary(4, 0, 4));
+      for (const old of [
+        '.claude/skills/alpha',
+        '.agents/skills/alpha',
+        '.claude/agents/planner.md',
+      ]) {
+        assert.equal(isPresent(old), false, old);
+      }
+      assert.equal(existsSync(roleCopy()), false);
+      for (const added of ['.claude/skills/kit-alpha', '.agents/skills/kit-alpha']) {
+        assert.ok(isLink(path.join(home, added)), added);
+      }
+      assert.equal(
+        readFileSync(path.join(home, '.codex/agents/kit-planner.toml'), 'utf8'),
+        'unrelated\n',
+      );
+      assert.equal(
+        manifestLines().some((line) => /\/(alpha|planner\.md|planner\.toml)\t/.test(line)),
+        false,
+      );
+    });
+
+    it('also removes a role link that an installer from before the copies recorded', () => {
+      const { script } = installStandIn();
+      const old = path.join(home, '.codex/agents/gone.toml');
+      const target = path.join(home, DATA, 'current/adapters/codex/agents/gone.toml');
+      symlinkSync(target, old);
+      const manifest = path.join(home, DATA, 'manifest');
+      writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}codex\t${old}\t${target}\n`);
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(isLink(old), false);
+      assert.match(result.stdout, summary(0, 0, 1));
+      assert.equal(recorded('.codex/agents/gone.toml'), false);
+    });
+
+    it('leaves a role copy the user edited, says so once, and still installs', () => {
+      const { checkout, script } = installWithExtras();
+      writeFileSync(path.join(home, '.codex/agents/reviewer.toml'), 'my own edit\n');
+      dropExtras(checkout);
+      write(path.join(checkout, 'skills/gamma/SKILL.md'));
+      write(path.join(checkout, 'adapters/claude/skills/gamma/SKILL.md'));
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(
+        result.stdout,
+        /^Left alone: ~\/\.codex\/agents\/reviewer\.toml was changed after the installer copied it \(no longer in the toolkit\)\.$/m,
+      );
+      assert.match(result.stdout, summary(2, 0, 3, 1));
+      assert.equal(
+        readFileSync(path.join(home, '.codex/agents/reviewer.toml'), 'utf8'),
+        'my own edit\n',
+      );
+      assert.ok(isLink(path.join(home, '.claude/skills/gamma')));
+      assert.equal(recorded('.codex/agents/reviewer.toml'), false);
+
+      const again = run([], { script });
+      assert.doesNotMatch(again.stdout, /Left alone/);
+      assert.equal(
+        readFileSync(path.join(home, '.codex/agents/reviewer.toml'), 'utf8'),
+        'my own edit\n',
+      );
+    });
+
+    it('leaves a link the user pointed somewhere else', () => {
+      const { checkout, script } = installWithExtras();
+      const link = path.join(home, '.claude/skills/beta-2.0_a');
+      rmSync(link);
+      symlinkSync(path.join(home, 'elsewhere'), link);
+      dropExtras(checkout);
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(
+        result.stdout,
+        /^Left alone: ~\/\.claude\/skills\/beta-2\.0_a no longer points at its recorded target \(no longer in the toolkit\)\.$/m,
+      );
+      assert.match(result.stdout, summary(0, 0, 3, 1));
+      assert.equal(readlinkSync(link), path.join(home, 'elsewhere'));
+      assert.equal(recorded('.claude/skills/beta-2.0_a'), false);
+    });
+
+    it('drops the record of a destination that is already gone', () => {
+      const { checkout, script } = installWithExtras();
+      rmSync(path.join(home, '.claude/skills/beta-2.0_a'));
+      rmSync(path.join(home, '.codex/agents/reviewer.toml'));
+      dropExtras(checkout);
+
+      const result = run([], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, summary(0, 0, 2));
+      for (const destination of EXTRA_DESTINATIONS) {
+        assert.equal(recorded(destination), false, destination);
+      }
+    });
+
+    it('never removes current because the plan leaves it out', () => {
+      const first = makeCheckout(path.join(scratch, 'checkout'));
+      assert.equal(run([], { script: first }).status, 0);
+      const current = path.join(home, DATA, 'current');
+      const linesBefore = manifestLines().filter((line) => line.startsWith('shared\t'));
+      assert.equal(linesBefore.length, 1);
+
+      // Run through the link, so the checkout already is current and the plan has no row for it.
+      const result = run([], { script: path.join(current, 'install.sh') });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, summary(0, 0));
+      assert.equal(readlinkSync(current), path.join(scratch, 'checkout'));
+      assert.deepEqual(
+        manifestLines().filter((line) => line.startsWith('shared\t')),
+        linesBefore,
+      );
+    });
+
+    it('only cleans up the tool it was asked to set up', () => {
+      const { checkout, script } = installWithExtras();
+      dropExtras(checkout);
+
+      const claude = run(['--tool', 'claude'], { script });
+      assert.equal(claude.status, 0, claude.stderr);
+      assert.match(claude.stdout, summary(0, 0, 2));
+      assert.equal(isPresent('.claude/skills/beta-2.0_a'), false);
+      assert.equal(isPresent('.claude/agents/reviewer.md'), false);
+      assert.equal(isPresent('.agents/skills/beta-2.0_a'), true);
+      assert.equal(isPresent('.codex/agents/reviewer.toml'), true);
+      assert.equal(recorded('.agents/skills/beta-2.0_a'), true);
+      assert.equal(recorded('.codex/agents/reviewer.toml'), true);
+
+      const codex = run(['--tool=codex'], { script });
+      assert.equal(codex.status, 0, codex.stderr);
+      assert.match(codex.stdout, summary(0, 0, 2));
+      assert.equal(isPresent('.agents/skills/beta-2.0_a'), false);
+      assert.equal(isPresent('.codex/agents/reviewer.toml'), false);
+    });
+
+    it('writes nothing on a dry run, and says what it would remove', () => {
+      const { checkout, script } = installWithExtras();
+      dropExtras(checkout);
+      const before = snapshot(home);
+
+      const result = run(['--dry-run'], { script });
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(
+        result.stdout,
+        /^would remove: ~\/\.claude\/skills\/beta-2\.0_a \(no longer in the toolkit\)$/m,
+      );
+      assert.match(
+        result.stdout,
+        /^Dry run, nothing was changed\. 0 would be created, 0 replaced, \d+ already in place, 4 would be removed, 0 left alone\.$/m,
+      );
+      assert.deepEqual(snapshot(home), before);
+    });
+
+    it('removes nothing when another destination blocks the install', () => {
+      const { checkout, script } = installWithExtras();
+      dropExtras(checkout);
+      write(path.join(checkout, 'skills/gamma/SKILL.md'));
+      write(path.join(checkout, 'adapters/claude/skills/gamma/SKILL.md'));
+      write(path.join(home, '.claude/skills/gamma/SKILL.md'));
+      const before = snapshot(home);
+
+      const result = run([], { script });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /nothing was changed/);
+      assert.deepEqual(snapshot(home), before);
     });
   });
 
@@ -678,6 +950,84 @@ describe('install.sh', () => {
       assert.equal(result.status, 1);
       assert.match(result.stderr, /manifest is malformed/);
     });
+
+    // Cleanup deletes what the manifest names, so a destination must be one the
+    // installer writes: its own tool's folder, and one plain name below it.
+    const BAD_DESTINATIONS = [
+      ['claude', '/.bashrc'],
+      ['claude', '/.claude/settings.json'],
+      ['claude', '/.claude/skills'],
+      ['claude', '/.claude/skills/'],
+      ['claude', '/.claude/skills/a/b'],
+      ['claude', '/.claude/skills/..'],
+      ['claude', '/.claude/skills/../../.bashrc'],
+      ['claude', '/.claude/skills/.hidden'],
+      ['claude', '/.claude//skills/a'],
+      ['claude', '/.claude/agents/notes.txt'],
+      ['claude', '/.claude/agents/.md'],
+      ['claude', '/.claude/agents/a.toml'],
+      ['claude', '/.agents/skills/a'],
+      ['claude', '/.codex/AGENTS.md'],
+      ['codex', '/.claude/skills/a'],
+      ['codex', '/.codex/agents/a.md'],
+      ['codex', '/.codex/AGENTS.override.md'],
+      ['codex', '/.codex/agents/sub/a.toml'],
+      ['shared', '/.local/share/agent-toolkit/manifest'],
+      ['shared', '/.local/share/agent-toolkit/current/skills'],
+      ['shared', '/.claude/skills/a'],
+    ];
+
+    for (const [tool, relative] of BAD_DESTINATIONS) {
+      it(`refuses a ${tool} manifest entry at ~${relative}`, () => {
+        const valid = `claude\t${home}/.claude/skills/ok\t${home}/target\n`;
+        write(
+          path.join(home, DATA, 'manifest'),
+          `${valid}${tool}\t${home}${relative}\t${home}/target\n`,
+        );
+        const before = snapshot(home);
+        for (const args of [[], ['--uninstall'], ['--dry-run']]) {
+          const result = run(args);
+          assert.equal(result.status, 1, args.join(' '));
+          assert.match(result.stderr, /manifest is malformed \(line 2\)/);
+        }
+        assert.deepEqual(snapshot(home), before);
+      });
+    }
+
+    it('refuses a manifest entry in a folder that is not the home folder', () => {
+      const lookalikes = [
+        `${home}-other/.claude/skills/a`,
+        // The same length as the home folder, so only its text tells them apart.
+        `${'x'.repeat(home.length)}/.claude/skills/a`,
+      ];
+      for (const destination of lookalikes) {
+        write(path.join(home, DATA, 'manifest'), `claude\t${destination}\t${home}/target\n`);
+        const result = run(['--uninstall']);
+        assert.equal(result.status, 1, destination);
+        assert.match(result.stderr, /manifest is malformed \(line 1\)/);
+      }
+    });
+
+    it('accepts an entry for every place the installer writes to', () => {
+      const entries = [
+        ['shared', '.local/share/agent-toolkit/current'],
+        ['claude', '.claude/skills/my.skill_2-a'],
+        ['claude', '.claude/agents/my.role_2-a.md'],
+        ['claude', '.claude/CLAUDE.md'],
+        ['codex', '.agents/skills/my.skill_2-a'],
+        ['codex', '.codex/agents/my.role_2-a.toml'],
+        ['codex', '.codex/AGENTS.md'],
+      ];
+      write(
+        path.join(home, DATA, 'manifest'),
+        entries
+          .map(([tool, relative]) => `${tool}\t${home}/${relative}\t${home}/target\n`)
+          .join(''),
+      );
+      const result = run(['--uninstall', '--dry-run']);
+      assert.equal(result.status, 0, result.stderr);
+      assert.match(result.stdout, /0 would be removed, 0 left alone, 7 already gone/);
+    });
   });
 
   describe('where it runs from', () => {
@@ -698,7 +1048,7 @@ describe('install.sh', () => {
 
       const result = run([], { script: second });
       assert.equal(result.status, 0, result.stderr);
-      assert.match(result.stdout, /Done\. 0 created, 1 replaced, \d+ already in place\./);
+      assert.match(result.stdout, summary(0, 1));
       assert.equal(readlinkSync(path.join(home, DATA, 'current')), path.join(scratch, 'second'));
       assert.ok(existsSync(path.join(home, '.claude/skills/alpha/SKILL.md')));
 

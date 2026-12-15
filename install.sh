@@ -20,6 +20,11 @@
 #   - Every link and copy it creates is recorded in
 #     ~/.local/share/agent-toolkit/manifest. Uninstall removes only links that
 #     still point at their recorded target and copies that are unchanged.
+#   - A later install removes, by the same rule, what it made earlier and the
+#     toolkit no longer has, such as a skill or role that was removed or renamed.
+#     Anything changed since is left alone and reported.
+#   - The manifest is trusted only for the places this installer writes to. A
+#     line that names any other path stops the run.
 #   - Each skill and role is linked on its own. A shared folder is never linked
 #     as a whole.
 #   - A non-empty CLAUDE.md or AGENTS.md is left alone; the import line to add
@@ -44,7 +49,9 @@ Usage: install.sh [--tool claude|codex|both] [--dry-run] [--uninstall]
 Links the shared skills, roles, and rules from this checkout into the Claude
 Code and Codex folders in your home directory. It makes symbolic links, and
 copies the Codex role files because Codex does not load linked ones. Run it
-again after a Codex role file changes.
+again after you pull a change that adds, removes, or renames a skill or role,
+or changes a Codex role file. It also removes the links and copies of skills
+and roles that the toolkit no longer has.
 
 Options:
   --tool NAME   Set up claude, codex, or both (default: both).
@@ -200,9 +207,38 @@ load_manifest() {
   local bad
   : >"$EFFECTIVE"
   [[ -f $MANIFEST ]] || return 0
-  bad=$(HOME_PREFIX="$HOME/" awk -F'\t' '
+  # Install and uninstall delete what the manifest names, so a destination is
+  # accepted only at a place this installer writes to: its own tool's folder,
+  # and one plain file or folder name below it. That rules out other paths under
+  # the home folder, a nested path, and a ".." or empty part.
+  bad=$(HOME_DIR=$HOME LC_ALL=C awk -F'\t' '
+    function leaf(rest, folder,    name) {
+      if (index(rest, folder "/") != 1) return ""
+      name = substr(rest, length(folder) + 2)
+      if (name ~ /^[A-Za-z0-9_][A-Za-z0-9._-]*$/) return name
+      return ""
+    }
+    function known(tool, rest,    name) {
+      if (tool == "shared") {
+        if (rest == "/.local/share/agent-toolkit/current") return 1
+        return 0
+      }
+      if (tool == "claude") {
+        if (rest == "/.claude/CLAUDE.md") return 1
+        if (leaf(rest, "/.claude/skills") != "") return 1
+        name = leaf(rest, "/.claude/agents")
+        if (name ~ /[.]md$/) return 1
+        return 0
+      }
+      if (rest == "/.codex/AGENTS.md") return 1
+      if (leaf(rest, "/.agents/skills") != "") return 1
+      name = leaf(rest, "/.codex/agents")
+      if (name ~ /[.]toml$/) return 1
+      return 0
+    }
+    BEGIN { home = ENVIRON["HOME_DIR"] }
     NF != 3 || $1 !~ /^(claude|codex|shared)$/ || $2 == "" || $3 == "" ||
-    index($2, ENVIRON["HOME_PREFIX"]) != 1 { print NR; exit }
+    index($2, home "/") != 1 || !known($1, substr($2, length(home) + 1)) { print NR; exit }
   ' "$MANIFEST")
   [[ -z $bad ]] || die "$(show "$MANIFEST") is malformed (line $bad). Fix or remove it, then run the installer again."
   awk -F'\t' 'NR == FNR { last[$2] = NR; next } last[$2] == FNR' "$MANIFEST" "$MANIFEST" >"$EFFECTIVE"
@@ -566,17 +602,19 @@ apply_plan() {
   done <"$TMP/hints"
 
   if [[ $DRY_RUN == 1 ]]; then
-    say "Dry run, nothing was changed. $made would be created, $relinked replaced, $present already in place."
+    say "Dry run, nothing was changed. $made would be created, $relinked replaced, $present already in place, $REMOVED would be removed, $LEFT left alone."
   else
-    say "Done. $made created, $relinked replaced, $present already in place."
+    say "Done. $made created, $relinked replaced, $present already in place, $REMOVED removed, $LEFT left alone."
   fi
   return 0
 }
 
 run_install() {
+  REMOVED=0 LEFT=0 GONE=0
   check_checkout
   build_plan
   preflight
+  prune_obsolete
   apply_plan
   return 0
 }
@@ -594,8 +632,9 @@ selected() {
   fi
 }
 
+# The optional third argument is added to what is printed, to say why it runs.
 remove_entry() {
-  local dest=$1 target=$2 ours=0 reason='no longer points at its recorded target'
+  local dest=$1 target=$2 why=${3:-} ours=0 reason='no longer points at its recorded target'
   if [[ $target == copy:* ]]; then
     reason='was changed after the installer copied it'
     if is_toolkit_file "$dest"; then
@@ -608,17 +647,49 @@ remove_entry() {
   fi
   if [[ $ours == 1 ]]; then
     if [[ $DRY_RUN == 1 ]]; then
-      say "would remove: $(show "$dest")"
+      say "would remove: $(show "$dest")$why"
     else
       rm -- "$dest"
-      say "remove: $(show "$dest")"
+      say "remove: $(show "$dest")$why"
     fi
     REMOVED=$((REMOVED + 1))
   elif [[ -e $dest || -L $dest ]]; then
-    say "Left alone: $(show "$dest") $reason."
+    say "Left alone: $(show "$dest") $reason$why."
     LEFT=$((LEFT + 1))
   else
     GONE=$((GONE + 1))
+  fi
+  return 0
+}
+
+# --- prune ------------------------------------------------------------------
+
+# Removes what an earlier install made and the toolkit no longer has, for
+# example after a skill or role was removed or renamed there. An entry counts
+# when its tool is selected and its destination is not in the plan. The shared
+# current link never counts: a plan without it only means that current already
+# is this checkout. Each entry goes through remove_entry, the check that
+# uninstall uses, so a link is removed only while it still points at its
+# recorded target, and a copy only while it is unchanged. Anything else stays
+# and is reported. The files go first and the manifest is rewritten after, so an
+# interrupted run leaves records of files that are gone, never files that no
+# record names. Every record found here is then dropped, including those of
+# files that were already gone or were left alone, which are no longer ours.
+prune_obsolete() {
+  local tool dest target
+  awk -F'\t' -v tool="$TOOL" '
+    NR == FNR { planned[$3] = 1; next }
+    $1 != "shared" && (tool == "both" || $1 == tool) && !($2 in planned)
+  ' "$PLAN" "$EFFECTIVE" >"$TMP/obsolete"
+  [[ -s $TMP/obsolete ]] || return 0
+
+  while IFS=$'\t' read -r tool dest target; do
+    remove_entry "$dest" "$target" ' (no longer in the toolkit)'
+  done <"$TMP/obsolete"
+
+  if [[ $DRY_RUN != 1 ]]; then
+    awk -F'\t' 'NR == FNR { obsolete[$2] = 1; next } !($2 in obsolete)' "$TMP/obsolete" "$MANIFEST" >"$MANIFEST.new"
+    mv -- "$MANIFEST.new" "$MANIFEST"
   fi
   return 0
 }

@@ -59,16 +59,37 @@ How it stays safe:
   unchanged, and reports the ones it left alone. It keeps the folders it made, and it does not bring
   back an empty `CLAUDE.md` or `AGENTS.md` that it replaced. `--tool` limits an uninstall to one
   tool.
+- Running it again also removes what an earlier run made and the toolkit no longer has, for example
+  a skill or role that was removed or renamed. It uses the same rule as `--uninstall`. It removes a
+  link only while the link still points at its recorded target, and a copy only while it is
+  unchanged. Anything else stays, is reported as `Left alone`, and is dropped from the manifest. It
+  never removes the `current` link this way. `--tool` limits this to one tool, and `--dry-run`
+  shows what would go.
+- It treats the manifest as a list of things to delete, so it accepts only the places it writes to:
+  `~/.claude/skills/<name>`, `~/.claude/agents/<name>.md`, `~/.claude/CLAUDE.md`,
+  `~/.agents/skills/<name>`, `~/.codex/agents/<name>.toml`, `~/.codex/AGENTS.md`, and
+  `~/.local/share/agent-toolkit/current`. A line with any other path stops the run.
 - It stops if you edited a copied role file. Move your edit into the adapter in the toolkit folder,
   or move the file away, and run it again.
 - It supports only the default folders `~/.claude` and `~/.codex`, and stops if `CLAUDE_CONFIG_DIR`
   or `CODEX_HOME` points anywhere else.
 - It never reads or writes settings, credentials, memory, or MCP configuration.
 
-Run `./install.sh` again after you pull a change that adds a skill or role, and after you edit or
-pull a change to a file in `adapters/codex/agents/`, because those are copies. Entries that are
-already in place are skipped. Running it from another clone of agent-toolkit moves `current` to that
-clone.
+### Update or remove
+
+Pull the change, then run the installer again. Do this after a skill or role is added, removed, or
+renamed, and after you edit or pull a change to a file in `adapters/codex/agents/`, because those
+are copies. The installer adds new entries, replaces changed ones, removes the ones the toolkit no
+longer has, and skips the ones that are already in place.
+
+```sh
+git pull
+./install.sh --dry-run   # optional: see what would be added, replaced, or removed
+./install.sh             # reinstall
+./install.sh --uninstall # remove everything the installer made
+```
+
+Running it from another clone of agent-toolkit moves `current` to that clone.
 
 ### The whole picture
 
