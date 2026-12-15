@@ -16,7 +16,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
@@ -33,13 +33,25 @@ const COPIED = new Set([
   'README.md',
 ]);
 
-// Variables that a Git hook sets would send these commands to the wrong repository.
+// An empty folder that stands in for the developer's own Git configuration.
+let emptyConfigFolder;
+
+// The environment for every Git command and check run in these tests. A variable
+// that a Git hook sets would send them to the wrong repository, and the
+// developer's own Git configuration, such as a global ignore file that lists
+// .DS_Store, would change which files count as ignored.
 const gitFreeEnvironment = (extra = {}) => {
   const environment = { ...process.env };
   for (const name of Object.keys(environment)) {
     if (name.startsWith('GIT_')) delete environment[name];
   }
-  return { ...environment, ...extra };
+  return {
+    ...environment,
+    GIT_CONFIG_GLOBAL: devNull, // No core.excludesFile from ~/.gitconfig.
+    GIT_CONFIG_NOSYSTEM: '1',
+    XDG_CONFIG_HOME: emptyConfigFolder, // No default ~/.config/git/ignore.
+    ...extra,
+  };
 };
 
 const git = (cwd, ...args) => {
@@ -53,6 +65,7 @@ describe('check', () => {
   let root;
 
   before(() => {
+    emptyConfigFolder = mkdtempSync(path.join(tmpdir(), 'toolkit-check-gitconfig-'));
     // The tracked files in their working-tree state, so an edit that is not
     // committed yet is checked, as it is by the real run. Untracked and ignored
     // files, such as .DS_Store, are left behind.
@@ -71,6 +84,7 @@ describe('check', () => {
 
   after(() => {
     rmSync(pristine, { force: true, recursive: true });
+    rmSync(emptyConfigFolder, { force: true, recursive: true });
   });
 
   beforeEach(() => {
