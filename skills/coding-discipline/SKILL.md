@@ -63,7 +63,7 @@ Three persistence artifacts, three jobs. Pick by the boundary the work actually 
 - Decide on a scratchpad when the exploration starts, not after the answers begin drifting. It earns its keep when a task reads across many modules and the early precise findings would otherwise be pushed out by later verbose output.
 - Keep scratchpad entries verbatim. Compression is what a handoff needs; the current session needs the specifics it already paid to discover.
 - Skip the scratchpad for short, bounded work, and skip it when a plan file already carries the same state.
-- Do not add a separate session-tracking or task-context file to the repository. The plan file is the only committed progress artifact; anything shorter-lived stays in the tool's scratch location.
+- Do not add a separate session-tracking or task-context file to the repository. The plan file is the only progress artifact, and it stays uncommitted unless the user asks; anything shorter-lived stays in the tool's scratch location.
 - Naming, lifecycle, and the file-vs-chat decision for the plan file are owned by [plan](../plan/SKILL.md) § _Plan Artifact Policy_. The shape of a subagent handoff is owned by [subagent-orchestration](../subagent-orchestration/SKILL.md) § _Context Passing Contract_.
 
 ## Session Continuity
