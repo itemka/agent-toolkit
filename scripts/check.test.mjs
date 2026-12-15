@@ -1,17 +1,28 @@
 // Runs the real check against a copy of the repository, after one change per
 // test, so each rule is shown to pass on the committed files and to fail on a
-// known problem.
+// known problem. The copy holds only the files Git tracks, in a Git repository
+// of its own, because the check reads only tracked files. A test that makes a
+// new file must `track` it for the check to see it.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const COPIED = [
+const COPIED = new Set([
   'skills',
   'agents',
   'checklists',
@@ -20,26 +31,66 @@ const COPIED = [
   'scripts',
   'AGENTS.md',
   'README.md',
-];
+]);
+
+// An empty folder that stands in for the developer's own Git configuration.
+let emptyConfigFolder;
+
+// The environment for every Git command and check run in these tests. A variable
+// that a Git hook sets would send them to the wrong repository, and the
+// developer's own Git configuration, such as a global ignore file that lists
+// .DS_Store, would change which files count as ignored.
+const gitFreeEnvironment = (extra = {}) => {
+  const environment = { ...process.env };
+  for (const name of Object.keys(environment)) {
+    if (name.startsWith('GIT_')) delete environment[name];
+  }
+  return {
+    ...environment,
+    GIT_CONFIG_GLOBAL: devNull, // No core.excludesFile from ~/.gitconfig.
+    GIT_CONFIG_NOSYSTEM: '1',
+    XDG_CONFIG_HOME: emptyConfigFolder, // No default ~/.config/git/ignore.
+    ...extra,
+  };
+};
+
+const git = (cwd, ...args) => {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: gitFreeEnvironment() });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+};
 
 describe('check', () => {
   let pristine;
   let root;
 
   before(() => {
+    emptyConfigFolder = mkdtempSync(path.join(tmpdir(), 'toolkit-check-gitconfig-'));
+    // The tracked files in their working-tree state, so an edit that is not
+    // committed yet is checked, as it is by the real run. Untracked and ignored
+    // files, such as .DS_Store, are left behind.
+    const files = git(REPO_ROOT, 'ls-files', '--cached', '-z')
+      .split('\0')
+      .filter((file) => COPIED.has(file.split('/')[0]))
+      .filter((file) => existsSync(path.join(REPO_ROOT, file)));
     pristine = mkdtempSync(path.join(tmpdir(), 'toolkit-check-pristine-'));
-    for (const entry of COPIED) {
-      cpSync(path.join(REPO_ROOT, entry), path.join(pristine, entry), { recursive: true });
+    for (const file of files) {
+      mkdirSync(path.dirname(path.join(pristine, file)), { recursive: true });
+      cpSync(path.join(REPO_ROOT, file), path.join(pristine, file));
     }
+    git(pristine, 'init', '-q');
+    git(pristine, 'add', '--force', '--all');
   });
 
   after(() => {
     rmSync(pristine, { force: true, recursive: true });
+    rmSync(emptyConfigFolder, { force: true, recursive: true });
   });
 
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'toolkit-check-test-'));
     cpSync(pristine, root, { recursive: true });
+    // After the copy, so it stays out of the index.
     symlinkSync(path.join(REPO_ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir');
   });
 
@@ -48,16 +99,21 @@ describe('check', () => {
   });
 
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  const write = (file, text) => writeFileSync(path.join(root, file), text);
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  };
+  const track = (...files) => git(root, 'add', '--force', '--', ...files);
   const edit = (file, from, to) => {
     const text = read(file);
     assert.ok(text.includes(from), `${file} no longer contains ${JSON.stringify(from)}`);
     write(file, text.replace(from, to));
   };
-  const runCheck = () =>
+  const runCheck = (environment = {}) =>
     spawnSync(process.execPath, [path.join(root, 'scripts', 'check.mjs')], {
       cwd: root,
       encoding: 'utf8',
+      env: gitFreeEnvironment(environment),
     });
   const assertFails = (pattern) => {
     const result = runCheck();
@@ -137,6 +193,7 @@ describe('check', () => {
 
   it('asks to drop an allowlisted link once it resolves', () => {
     write('rules/repo-map.md', '# Repo Map\n');
+    track('rules/repo-map.md');
 
     assertFails(/\.\.\/rules\/repo-map\.md now resolves; remove it from the allowlist/);
   });
@@ -152,5 +209,125 @@ describe('check', () => {
 
     assertFails(/README\.md does not list `checklists\/tests\.md`/);
     assertFails(/README\.md lists `checklists\/tests-renamed\.md`, which does not exist/);
+  });
+
+  describe('tracked files only', () => {
+    const SKILL = '---\nname: zz\ndescription: A skill that only a test makes.\n---\n\n# Zz\n';
+
+    it('ignores ignored files such as .DS_Store, and does not mention them', () => {
+      write('.gitignore', '.DS_Store\n');
+      track('.gitignore');
+      write('skills/.DS_Store', 'binary');
+      write('adapters/claude/skills/.DS_Store', 'binary');
+
+      const result = runCheck();
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(result.stdout, /untracked/);
+    });
+
+    it('ignores an untracked file, and says that it is not checked', () => {
+      write('skills/.DS_Store', 'binary');
+      write('skills/zz/SKILL.md', SKILL);
+      write('docs/plan-scratch.md', '# Plan\n\n[gone](missing.md)\n');
+      write('checklists/draft.md', '# Draft\n\n[gone](missing.md)\n');
+
+      const result = runCheck();
+
+      assert.equal(result.status, 0, result.stderr);
+      assert.doesNotMatch(result.stdout, /FAIL/);
+      assert.match(
+        result.stdout,
+        /\[check\] note {2}3 untracked file\(s\) are not checked: .*skills\/zz\/SKILL\.md/,
+      );
+    });
+
+    it('does not let an untracked file satisfy a link, until the file is tracked', () => {
+      write('docs/extra.md', '# Extra\n');
+      write('checklists/tests.md', `${read('checklists/tests.md')}\n[extra](../docs/extra.md)\n`);
+
+      assertFails(/checklists\/tests\.md:\d+: \.\.\/docs\/extra\.md target does not exist/);
+
+      track('docs/extra.md');
+      const result = runCheck();
+      assert.equal(result.status, 0, result.stderr);
+    });
+
+    it('does not let an untracked file satisfy an adapter reference', () => {
+      write('docs/extra.md', '# Extra\n');
+      edit(
+        'adapters/claude/agents/plan.md',
+        '~/.local/share/agent-toolkit/current/agents/plan.md',
+        '~/.local/share/agent-toolkit/current/agents/plan.md and ~/.local/share/agent-toolkit/current/docs/extra.md',
+      );
+
+      assertFails(/current\/docs\/extra\.md does not exist in the toolkit/);
+    });
+
+    it('does not follow an adapter reference out of the repository', () => {
+      const outside = `${root}-outside.md`;
+      writeFileSync(outside, '# Outside\n');
+      try {
+        edit(
+          'adapters/claude/agents/plan.md',
+          '~/.local/share/agent-toolkit/current/agents/plan.md',
+          `~/.local/share/agent-toolkit/current/agents/plan.md and ~/.local/share/agent-toolkit/current/../${path.basename(outside)}`,
+        );
+
+        assertFails(/current\/\.\.\/.*-outside\.md does not exist in the toolkit/);
+      } finally {
+        rmSync(outside, { force: true });
+      }
+    });
+
+    it('finds a new skill once it is tracked', () => {
+      write('skills/zz/SKILL.md', SKILL);
+      track('skills/zz/SKILL.md');
+
+      assertFails(/skills\/zz: missing Claude wrapper/);
+      assertFails(/README\.md does not list `skills\/zz\/SKILL\.md`/);
+    });
+
+    it('reports a tracked file that was deleted from the working tree', () => {
+      rmSync(path.join(root, 'checklists/tests.md'));
+
+      assertFails(/README\.md lists `checklists\/tests\.md`, which does not exist/);
+      assertFails(/\.\.\/checklists\/tests\.md target does not exist/);
+    });
+
+    it('names a rule file that is not tracked when it builds AGENTS.md', () => {
+      git(root, 'rm', '--cached', '-q', 'rules/project.md');
+
+      assertFails(/rules\/project\.md is missing, so AGENTS\.md cannot be built from it/);
+    });
+
+    it('stops with a clear message when it is not in a Git repository', () => {
+      rmSync(path.join(root, '.git'), { force: true, recursive: true });
+
+      const result = runCheck();
+
+      assert.equal(result.status, 1);
+      assert.match(
+        result.stderr,
+        /cannot list the files Git tracks, so nothing was checked: .*not a git repository/i,
+      );
+      assert.doesNotMatch(result.stdout, /\[check\] ok/);
+    });
+
+    it('stops with a clear message when git is not installed', () => {
+      const empty = mkdtempSync(path.join(tmpdir(), 'toolkit-check-nogit-'));
+      try {
+        const result = runCheck({ PATH: empty });
+
+        assert.equal(result.status, 1);
+        assert.match(
+          result.stderr,
+          /cannot list the files Git tracks, so nothing was checked: git is not installed/,
+        );
+        assert.doesNotMatch(result.stdout, /\[check\] ok/);
+      } finally {
+        rmSync(empty, { force: true, recursive: true });
+      }
+    });
   });
 });

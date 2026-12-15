@@ -9,16 +9,20 @@
 // 5. The committed AGENTS.md matches a fresh `npm run build:agents`.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
 //
-// It reads only files in this repository.
+// It reads only the files Git tracks (`git ls-files --cached`), from the working
+// tree, so an edit counts before it is committed but an untracked or ignored
+// file, such as .DS_Store or a draft plan, never changes the result. A new file
+// is checked once it is added with `git add`.
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parse as parseToml } from 'smol-toml';
 import { parseDocument } from 'yaml';
 
-import { buildAgentsMd } from './build-agents-md.mjs';
+import { AGENTS_MD_SOURCES, buildAgentsMd } from './build-agents-md.mjs';
 import { headingSlugs, isLocalTarget, listLinks, splitTarget } from './lib/markdown-links.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -75,33 +79,100 @@ const ALLOWED_DESCRIPTION_DRIFT = new Set([
   'role:maintain-agent-docs',
 ]);
 
-const read = (relativePath) => readFileSync(path.join(ROOT, relativePath), 'utf8');
-const exists = (relativePath) => existsSync(path.join(ROOT, relativePath));
+const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
 
-const listDir = (relativePath) => {
-  try {
-    return readdirSync(path.join(ROOT, relativePath), { withFileTypes: true });
-  } catch {
-    return [];
-  }
+const GIT_OPTIONS = {
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+  stdio: ['ignore', 'pipe', 'pipe'],
 };
-const dirNames = (relativePath) =>
-  listDir(relativePath)
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name)
-    .toSorted();
+
+// Git is found through PATH, like every other tool a developer runs in this
+// checkout. The command name and the arguments are fixed and nothing from
+// outside reaches them, so Sonar's S4036 (a writeable PATH) does not apply to a
+// script that runs on the developer's own machine and in CI. The marker below
+// must stay on the line of the call, because that is the line Sonar reports.
+const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], GIT_OPTIONS); // NOSONAR
+
+// The files Git tracks, relative to the repository root. A file that is tracked
+// but gone from the working tree counts as missing, which the checks then report.
+const listTrackedFiles = () => {
+  let output;
+  try {
+    output = git('ls-files', '--cached', '-z');
+  } catch (error) {
+    const reason =
+      error.code === 'ENOENT'
+        ? 'git is not installed'
+        : (error.stderr?.toString().trim().split('\n')[0] ?? error.message);
+    console.error(`[check] cannot list the files Git tracks, so nothing was checked: ${reason}`);
+    console.error(
+      '[check] The check reads only tracked files. Run it with git installed, in a Git checkout of the toolkit.',
+    );
+    process.exit(1);
+  }
+  return output
+    .split('\0')
+    .filter((file) => file !== '')
+    .filter((file) => {
+      try {
+        lstatSync(path.join(ROOT, file));
+        return true;
+      } catch {
+        return false;
+      }
+    });
+};
+
+const trackedFiles = listTrackedFiles();
+const trackedSet = new Set(trackedFiles);
+const trackedDirectories = new Set(
+  trackedFiles.flatMap((file) => {
+    const parts = file.split('/').slice(0, -1);
+    return parts.map((_, index) => parts.slice(0, index + 1).join('/'));
+  }),
+);
+
+// Every file and folder name below goes through one of these, so none of them
+// can see an entry that Git does not track.
+const read = (relativePath) => {
+  if (!trackedSet.has(relativePath))
+    throw new Error(`internal error: ${relativePath} is not tracked by Git, so it is not read`);
+  return readFileSync(path.join(ROOT, relativePath), 'utf8');
+};
+
+// True for a tracked file, a folder that holds one, and the root. A path that
+// leaves the repository, or that only an untracked file would satisfy, is false.
+const exists = (relativePath) => {
+  // normalize leaves at most one trailing slash.
+  const cleaned = path.posix.normalize(relativePath);
+  const normalized = cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+  return normalized === '.' || trackedSet.has(normalized) || trackedDirectories.has(normalized);
+};
+
+// The tracked files below a folder, as paths relative to it.
+const within = (relativePath) => {
+  const prefix = `${relativePath}/`;
+  return trackedFiles
+    .filter((file) => file.startsWith(prefix))
+    .map((file) => file.slice(prefix.length));
+};
+const dirNames = (relativePath) => [
+  ...new Set(
+    within(relativePath)
+      .filter((rest) => rest.includes('/'))
+      .map((rest) => rest.slice(0, rest.indexOf('/'))),
+  ),
+];
 const stems = (relativePath, extension) =>
-  listDir(relativePath)
-    .filter((entry) => entry.isFile() && entry.name.endsWith(extension))
-    .map((entry) => entry.name.slice(0, -extension.length))
-    .toSorted();
+  within(relativePath)
+    .filter((rest) => !rest.includes('/') && rest.endsWith(extension))
+    .map((rest) => rest.slice(0, -extension.length));
 
 const walk = (relativePath) =>
-  listDir(relativePath).flatMap((entry) => {
-    if (entry.name === '.git' || entry.name === 'node_modules') return [];
-    const child = path.posix.join(relativePath, entry.name);
-    return entry.isDirectory() ? walk(child) : [child];
-  });
+  relativePath === '.'
+    ? trackedFiles
+    : within(relativePath).map((rest) => path.posix.join(relativePath, rest));
 
 const lineCount = (text) => {
   const trimmed = text.replace(/\r?\n$/, '');
@@ -376,7 +447,7 @@ const linkProblem = (file, target) => {
   if (
     fragment !== '' &&
     resolved.endsWith('.md') &&
-    statSync(path.join(ROOT, resolved)).isFile() &&
+    trackedSet.has(resolved) &&
     !headingSlugs(read(resolved)).has(fragment.toLowerCase())
   )
     return `no heading matches #${fragment}`;
@@ -407,14 +478,17 @@ const checkLinks = (report) => {
 const checkAgentsMd = (report) => {
   if (!exists('AGENTS.md')) {
     report('AGENTS.md is missing; run `npm run build:agents`');
-  } else if (read('AGENTS.md') !== buildAgentsMd(ROOT)) {
+    return;
+  }
+  const missing = AGENTS_MD_SOURCES.filter((source) => !exists(source));
+  for (const source of missing)
+    report(`${source} is missing, so AGENTS.md cannot be built from it`);
+  if (missing.length === 0 && read('AGENTS.md') !== buildAgentsMd(ROOT, read)) {
     report(
       'AGENTS.md differs from a fresh build; run `npm run build:agents` and commit the result',
     );
   }
 };
-
-const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'rules', 'adapters'];
 
 const checkReadme = (report) => {
   if (!exists('README.md')) {
@@ -443,6 +517,26 @@ const CHECKS = [
   ['README', checkReadme],
 ];
 
+// A file Git does not track yet is not checked. Say so, because a new skill that
+// was never added would otherwise pass without being looked at. Ignored files
+// are left out, so a .DS_Store never shows up here.
+const reportUntracked = () => {
+  let files;
+  try {
+    files = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...TOOLKIT_DIRECTORIES)
+      .split('\0')
+      .filter((file) => file !== '');
+  } catch {
+    return; // This is only a hint, and the tracked files were listed.
+  }
+  if (files.length === 0) return;
+  const shown = files.slice(0, 5).join(', ');
+  const more = files.length > 5 ? `, and ${files.length - 5} more` : '';
+  console.log(
+    `[check] note  ${files.length} untracked file(s) are not checked: ${shown}${more}. Run \`git add\` to include them.`,
+  );
+};
+
 let failed = false;
 for (const [label, run] of CHECKS) {
   const problems = [];
@@ -455,4 +549,5 @@ for (const [label, run] of CHECKS) {
   console.error(`[check] FAIL  ${label}`);
   for (const message of problems) console.error(`  - ${message}`);
 }
+reportUntracked();
 process.exit(failed ? 1 : 0);
