@@ -25,7 +25,7 @@ Use the optional scope only when it adds real context.
 ## Scope Guidance
 
 - Use a package, app, feature, or layer name.
-- Keep scopes lowercase and stable, for example `api`, `auth`, `orders`, `shop-mvc-express`, `local-llm-playground`, `docs`, or `agents`.
+- Keep scopes lowercase and stable, for example `api`, `auth`, `orders`, `web`, `cli`, `docs`, or `agents`.
 - Omit the scope when it would be forced or misleading.
 
 ## Subject Guidance

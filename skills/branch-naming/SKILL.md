@@ -5,12 +5,14 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-07-03'
+  last-reviewed: '2026-12-15'
 ---
 
 # Branch Naming
 
 ## Purpose
+
+Follow the project's branch convention. When none is documented, use the format below.
 
 Create consistent, readable branch names that mirror the repo's Conventional
 Commit type and scope style without ticket numbers.
@@ -55,22 +57,21 @@ primary touched repo area, package, app, workspace, feature, or agent surface.
 
 Examples of scope sources:
 
-- App or workspace folder names from the repo map.
+- App, package, or workspace folder names.
 - Shared package names.
 - Stable feature or layer names used in nearby commits.
-- `agents` for AI-agent docs, skills, commands, hooks, and tool adapters.
+- `agents` for AI-agent docs, skills, roles, hooks, and tool adapters.
 
 For multi-area changes, choose the smallest honest shared scope. Omit the scope
 when the change is broad repo maintenance or a scope would be forced.
 
 ## Examples
 
-- `docs/agents/update-repo-map-guidance`
-- `feat/cli-output/add-terminal-theme`
-- `feat/llm-chat/enable-web-search`
-- `feat/rag-pipeline/add-retrieval-service`
-- `fix/shop-mvc-express/enhance-html-response-handling`
-- `test/llm-chat/cover-tool-streaming`
+- `docs/agents/update-review-checklist`
+- `feat/auth/add-refresh-token-rotation`
+- `feat/search/add-result-filters`
+- `fix/orders/handle-empty-cart`
+- `test/api/cover-pagination-limits`
 - `chore/update-node-dependencies`
 
 ## Invalid Examples
@@ -78,8 +79,8 @@ when the change is broad repo maintenance or a scope would be forced.
 - `feature/add-discount-code` - use `feat`, not `feature`.
 - `feat/161209-add-discount-code` - do not include ticket numbers.
 - `fix/JIRA-123-update-switch-price-text` - do not include tracker keys.
-- `docs(agents): update repo map guidance` - use branch-safe syntax, not commit-title syntax.
-- `docs/agents-update-repo-map-guidance` - split type, scope, and summary with slashes when scope is present.
+- `docs(agents): update review checklist` - use branch-safe syntax, not commit-title syntax.
+- `docs/agents-update-review-checklist` - split type, scope, and summary with slashes when scope is present.
 - `FEAT/add-discount-code` - no uppercase letters.
 - `feat/add_discount_code` - use hyphens, not underscores.
 - `feat/agents/update/extra` - do not add extra slash-separated segments.

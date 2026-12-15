@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-10-30'
+  last-reviewed: '2026-12-15'
 ---
 
 # Commit Preparation

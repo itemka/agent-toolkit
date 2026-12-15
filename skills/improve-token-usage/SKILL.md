@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-09-17'
+  last-reviewed: '2026-12-15'
 ---
 
 # Improve Token Usage
@@ -21,7 +21,6 @@ answer quality and safe code changes.
 - Sessions hit token or context limits, or context cost needs review.
 - The user asks to reduce token usage, shrink always-loaded context, or improve
   how context is loaded.
-- The improve-token-usage command routes here.
 
 ## When Not To Use
 
@@ -34,7 +33,7 @@ answer quality and safe code changes.
 ## Inputs
 
 - Always-loaded context: entry files, rules, and tool configs.
-- The context-loading policy and repo layout in `.agents/rules/repo-map.md`.
+- The project's context-loading notes or repo map, if it has one.
 - Any previous token-usage plans or audit artifacts under `docs/`.
 
 ## Related Skills
@@ -69,8 +68,8 @@ answer quality and safe code changes.
 
 ## Model Routing
 
-This repository routes each task to the least costly model class that can meet
-its correctness and evidence requirements:
+Route each task to the least costly model class that can meet its correctness
+and evidence requirements:
 
 - Use the cheapest capable class for bounded retrieval, log reading, mechanical
   transformations, and simple checks.
@@ -90,22 +89,21 @@ duplicating its routing rules here.
 Model routing decides what runs the request; processing mode decides how it is sent. Both are
 cost levers, and this one turns on a single question: does anything block on the answer?
 
-- Something waits — a pre-merge check, a person, an in-flight request — use the synchronous
-  Messages API. Latency is the requirement, and a cheaper mode that may take hours does not meet
-  it.
+- Something waits — a pre-merge check, a person, an in-flight request — use synchronous calls.
+  Latency is the requirement, and a cheaper mode that may take hours does not meet it.
 - Nothing waits — overnight reports, dataset grading, backfills, bulk evaluation — use the
-  Message Batches API: half the token cost on the same model, with most batches finishing inside
-  an hour.
-- Size the deadline with margin. Results are available when every request has finished or at the
-  24-hour expiry, whichever comes first, and requests still unprocessed then come back `expired`
-  and unbilled. A window that lands exactly on the deadline has no headroom.
-- Key results by `custom_id`. Batch results arrive in any order, each carrying its own
-  `succeeded`, `errored`, `canceled`, or `expired` outcome.
-- One batch holds at most 100,000 requests or 256 MB, whichever comes first. Split beyond that.
+  provider's batch processing if it offers one. It is usually cheaper on the same model, but
+  results can take hours.
+- Check the provider's current price, limits, and deadlines before you rely on batch processing;
+  they change, so do not copy them into the plan as fixed numbers. Size the deadline with margin:
+  a window that lands exactly on the provider's expiry has no headroom, and requests that are
+  still unprocessed at the expiry come back unfinished.
+- Key results by an ID you choose for each request. Batch results can arrive in any order, each
+  with its own outcome, such as succeeded, failed, canceled, or expired.
+- Split work that is larger than the provider's batch size limits.
 
-In this repository the batch-shaped workload is
-`workspaces/ai-engineering/prompt-eval-lab` (dataset to render to run to grade). Interactive
-paths such as `llm-chat`, `mcp-chat`, and `rag-pipeline` stay synchronous.
+Typical batch work is dataset grading, evaluation runs, and backfills. Chat and other interactive
+paths stay synchronous.
 
 ## Evidence Rules
 
@@ -123,9 +121,8 @@ paths such as `llm-chat`, `mcp-chat`, and `rag-pipeline` stay synchronous.
   back to file-size evidence and say which was used.
 - Every finding needs concrete file or folder references, with line numbers
   when useful.
-- Respect the avoid-tier sources in the repo map's context-loading policy; do
-  not bulk-read dependency folders, generated output, or binary assets unless
-  the task explicitly requires them.
+- Do not bulk-read dependency folders, generated output, or binary assets
+  unless the task explicitly requires them.
 - Verify drift-prone findings before turning them into priority actions.
 - Redact secrets; do not quote tokens, credentials, private URLs, or local
   secret-bearing config values.
