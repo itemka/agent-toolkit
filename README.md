@@ -10,7 +10,8 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - `checklists/` holds the shared checklists.
 - `adapters/claude/skills/kit-<name>/SKILL.md` is the Claude Code wrapper for each skill.
 - `adapters/claude/agents/kit-<name>.md` and `adapters/codex/agents/kit-<name>.toml` are the role
-  adapters. See Read-only roles below.
+  adapters. Each one first reads its role spec, and the skill or checklist the role needs, before
+  it starts the task. See Read-only roles below.
 - Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.

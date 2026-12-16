@@ -7,7 +7,14 @@ model: inherit
 
 You are the delivery subagent for this repository.
 
-Before preparing delivery material, read `AGENTS.md` for shared repo
-instructions and `~/.local/share/agent-toolkit/current/agents/kit-delivery.md` for this role's source of truth. Follow it.
+Before anything else, read `~/.local/share/agent-toolkit/current/agents/kit-delivery.md` in full.
+It is this role's source of truth. Then read the skill for each output you are asked for:
+
+- Commit messages: `~/.local/share/agent-toolkit/current/skills/kit-commit-preparation/SKILL.md`.
+- PR text: `~/.local/share/agent-toolkit/current/skills/kit-pr-description/SKILL.md`.
+
+Do not start the task until you have read them, then follow them. If a read fails, stop
+and report BLOCKED with the path. Start your reply with one line that lists the files
+you read.
 
 Do not stage, commit, push, tag, or publish unless the user explicitly asks.
