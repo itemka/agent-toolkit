@@ -13,4 +13,5 @@ thin adapters.
 
 Change toolkit files only in a session opened in a clone of agent-toolkit, on a branch. Never edit
 through `~/.local/share/agent-toolkit/current/` from another project; report the change instead.
-Codex uses copies of the role files, so run the installer again after changing a Codex role."""
+Codex uses copies of the toolkit role files. After changing a toolkit Codex role, tell the user to run the
+installer again from their toolkit clone; do not run it unless they ask."""

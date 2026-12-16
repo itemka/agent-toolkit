@@ -52,8 +52,8 @@ In this toolkit:
 
 In a project that uses the toolkit:
 
-- `AGENTS.md` and `CLAUDE.md` are thin entry points; they hold project facts and links, not workflows.
-- Project-only skills and roles live in the tool folders (`.claude/`, `.codex/`, `.cursor/`, `.github/`); Codex reads project skills from `.agents/skills/`. Never copy a toolkit skill into a project, and never give a project skill or role a toolkit name, because one of the two then hides the other.
+- `AGENTS.md` and `CLAUDE.md` are thin entry points; they hold project facts and links, not workflows. When a project has both, `CLAUDE.md` imports `AGENTS.md` (`@AGENTS.md`), because by default Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`.
+- Project-only skills and roles live in the tool folders (`.claude/`, `.codex/`, `.cursor/`, `.github/`); Codex reads project skills from `.agents/skills/`. Never copy a toolkit skill into a project, and never give a project skill or role a toolkit name, because one can shadow the other or make the choice ambiguous.
 - Path-scoped rules (`.claude/rules/` with `paths` frontmatter) stay short and hold product behavior only.
 - Hook scripts and their operational notes belong to the project. Design guidance lives in skills, not in hooks.
 
@@ -135,6 +135,7 @@ and its case format is deliberately not interchangeable with `evals/evals.json`.
 - Do not copy large official-doc examples into repo guidance; summarize and link.
 - Do not present old community posts as current best practice unless clearly secondary.
 - Do not duplicate shared canonical guidance in tool-specific adapters.
+- Change toolkit files only in a session opened in a clone of the toolkit, on a branch. Never edit through `~/.local/share/agent-toolkit/current/` from another project; report the change instead.
 - Do not keep README-only folders when their useful content belongs in a skill.
 - Do not silently restructure AI-agent folders. Surface the trade-off first.
 - Do not encode time-sensitive vendor claims as permanent repo rules unless the guidance says how to refresh them.

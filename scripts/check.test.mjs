@@ -141,12 +141,12 @@ describe('check', () => {
 
   it('rejects a wrapper description that differs from its skill', () => {
     edit(
-      'adapters/claude/skills/branch-naming/SKILL.md',
-      'description: Branch name format',
-      'description: Changed branch name format',
+      'adapters/claude/skills/improve-token-usage/SKILL.md',
+      'description: Investigate AI-session',
+      'description: Investigate the AI-session',
     );
 
-    assertFails(/`description` must equal the one in skills\/branch-naming\/SKILL\.md/);
+    assertFails(/`description` must equal the one in skills\/improve-token-usage\/SKILL\.md/);
   });
 
   it('rejects a wrapper that points at an old repository path', () => {
@@ -174,13 +174,13 @@ describe('check', () => {
 
   it('rejects a Codex role description that differs from the Claude adapter', () => {
     edit(
-      'adapters/codex/agents/plan.toml',
-      'description = "Use to turn',
-      'description = "Use to quickly turn',
+      'adapters/codex/agents/maintain-agent-docs.toml',
+      'description = "Use to maintain AI-agent docs:',
+      'description = "Use to maintain AI-agent docs and commands:',
     );
 
     assertFails(
-      /adapters\/codex\/agents\/plan\.toml: `description` must equal the one in adapters\/claude\/agents\/plan\.md/,
+      /adapters\/codex\/agents\/maintain-agent-docs\.toml: `description` must equal the one in adapters\/claude\/agents\/maintain-agent-docs\.md/,
     );
   });
 
@@ -202,28 +202,42 @@ describe('check', () => {
     assertFails(/no heading matches #no-such-part/);
   });
 
-  it('rejects an old `.agents/` path in a canonical file, also under `~/`', () => {
+  it('rejects old `.agents/` paths in a canonical file, but not `.agents/skills`', () => {
     const file = 'checklists/tests.md';
-    write(
-      file,
-      `${read(file)}\n- Keep \`.agents/checklists/\` in sync.\n- Read \`~/.agents/agents/x.md\`.\n`,
-    );
+    const rejected = [
+      '`.agents/checklists/`',
+      '`~/.agents/agents/x.md`',
+      '`.agents/skills.md`',
+      '`.agents/skills.old/plan.md`',
+    ];
+    const allowed = [
+      '`.agents/skills/<name>`',
+      '`~/.agents/skills/<name>`',
+      'the `.agents/skills` folder.',
+      '`config.agents`',
+      '`team.agents/plan.md`',
+    ];
+    const bullet = (text) => `- See ${text}`;
+    const text = [
+      read(file),
+      ...[...rejected, ...allowed].map(bullet),
+      '',
+      '```sh',
+      'ls .agents/',
+      '```',
+      '',
+    ].join('\n');
+    write(file, text);
 
     const result = runCheck();
+
     assert.equal(result.status, 1, result.stdout);
-    const reports = result.stderr.match(/checklists\/tests\.md:\d+: still points at `\.agents`/g);
-    assert.equal(reports?.length, 2, result.stderr);
-  });
-
-  it('allows `.agents/skills` and a fenced example in a canonical file', () => {
-    const file = 'checklists/tests.md';
-    write(
-      file,
-      `${read(file)}\nCodex reads \`~/.agents/skills/<name>\` and \`.agents/skills/<name>\`.\n\n\`\`\`sh\nls .agents/\n\`\`\`\n`,
-    );
-
-    const result = runCheck();
-    assert.equal(result.status, 0, result.stderr);
+    const reported = [
+      ...result.stderr.matchAll(/checklists\/tests\.md:(\d+): still points at `\.agents`/g),
+    ].map((match) => Number(match[1]));
+    const lines = text.split('\n');
+    const lineOf = (entry) => lines.indexOf(bullet(entry)) + 1;
+    assert.deepEqual(reported, rejected.map(lineOf), result.stderr);
   });
 
   it('rejects a missing AGENTS.md', () => {

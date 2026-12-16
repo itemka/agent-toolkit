@@ -41,9 +41,10 @@ const INSTALL_REFERENCE = /~\/\.local\/share\/agent-toolkit\/current(?:\/([^\s`'
 const STALE_POINTER = /\.(?:agents|claude|codex)(?![\w-])/;
 // Canonical files may name a project's `.claude/` or `.codex/` folder, but not
 // `.agents/`, which was the layout of the project the files came from. Only
-// `.agents/skills` stays, because Codex reads skills from it, both in a
-// repository and in the home folder.
-const STALE_CANONICAL_PATH = /\.agents(?![\w-]|\/skills(?![\w-]))/;
+// the `.agents/skills` folder stays, because Codex reads skills from it, both in
+// a repository and in the home folder. A name that only ends in `.agents`, such
+// as `config.agents`, is not a path to that folder.
+const STALE_CANONICAL_PATH = /(?<![\w.-])\.agents(?![\w-]|\/skills(?![\w-]|\.[\w-]))/;
 
 const MAX_ADAPTER_LINES = 30;
 const ROLE_PREFIX = 'repo-';
