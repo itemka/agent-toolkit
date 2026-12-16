@@ -38,6 +38,29 @@ describe('listLinks', () => {
     assert.deepEqual(listLinks(markdown), [{ line: 8, target: 'kept.md' }]);
   });
 
+  it('skips fences inside list items and quotes, and reads the prose after them', () => {
+    const markdown = [
+      '- ```sh',
+      '  [a](in-list.md)',
+      '  ```',
+      '> ```',
+      '> [b](in-quote.md)',
+      '> ```',
+      '[after](after.md)',
+    ].join('\n');
+
+    assert.deepEqual(listLinks(markdown), [{ line: 7, target: 'after.md' }]);
+  });
+
+  it('does not take inline code with three backticks for a fence', () => {
+    const markdown = ['```code``` and [a](a.md)', '[b](b.md)'].join('\n');
+
+    assert.deepEqual(listLinks(markdown), [
+      { line: 1, target: 'a.md' },
+      { line: 2, target: 'b.md' },
+    ]);
+  });
+
   it('keeps a fence open until a matching marker of at least the same length', () => {
     const markdown = ['````', '```', '[inside](inside.md)', '````', '[after](after.md)'].join('\n');
 

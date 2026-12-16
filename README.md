@@ -146,8 +146,7 @@ files. It verifies:
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;
 - skills, roles, checklists, and `AGENTS.md` hold no `.agents/` path from the old layout
-  (`.agents/skills`, the folder where Codex reads skills, and fenced examples outside blockquotes
-  are allowed);
+  (`.agents/skills`, the folder where Codex reads skills, and fenced examples are allowed);
 - this README lists every skill, role, checklist, and adapter file.
 
 ## Files and owners

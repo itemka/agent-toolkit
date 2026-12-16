@@ -212,16 +212,31 @@ describe('check', () => {
       '`~/.agents/agents/x.md`',
       '`.agents/skills.md`',
       '`.agents/skills.old/plan.md`',
+      '`.agents/skills+old/checks.md`',
+      '`.agents/skills/../checklists/tests.md`',
+      'the .agents folder.',
+      '(.agents/README.md)',
     ];
     const allowed = [
       '`.agents/skills/<name>`',
       '`~/.agents/skills/<name>`',
+      '`.agents/skills/plan/SKILL.md`',
       'the `.agents/skills` folder.',
+      'the folder .agents/skills.',
       '`config.agents`',
       '`team.agents/plan.md`',
+      '`.agents.json`',
     ];
+    // Fenced examples are skipped, also in a list item or a quote, and the
+    // check goes on with the lines after them.
     const text = [
       read(file),
+      '- ```sh',
+      '  ls .agents/',
+      '  ```',
+      '> ```sh',
+      '> ls .agents/',
+      '> ```',
       ...[...rejected, ...allowed].map((entry) => pathBullet(entry)),
       '',
       '```sh',
@@ -235,7 +250,7 @@ describe('check', () => {
 
     assert.equal(result.status, 1, result.stdout);
     const reported = [
-      ...result.stderr.matchAll(/checklists\/tests\.md:(\d+): still points at `\.agents`/g),
+      ...result.stderr.matchAll(/checklists\/tests\.md:(\d+): still points at `\.agents/g),
     ].map((match) => Number(match[1]));
     const lines = text.split('\n');
     const expected = rejected.map((entry) => lines.indexOf(pathBullet(entry)) + 1);

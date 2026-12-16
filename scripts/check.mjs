@@ -39,12 +39,11 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const INSTALL_ROOT = '~/.local/share/agent-toolkit/current';
 const INSTALL_REFERENCE = /~\/\.local\/share\/agent-toolkit\/current(?:\/([^\s`'")\]]*))?/g;
 const STALE_POINTER = /\.(?:agents|claude|codex)(?![\w-])/;
-// Canonical files may name a project's `.claude/` or `.codex/` folder, but not
-// `.agents/`, which was the layout of the project the files came from. Only
-// the `.agents/skills` folder stays, because Codex reads skills from it, both in
-// a repository and in the home folder. A name that only ends in `.agents`, such
-// as `config.agents`, is not a path to that folder.
-const STALE_CANONICAL_PATH = /(?<![\w.-])\.agents(?![\w-]|\/skills(?![\w-]|\.[\w-]))/;
+// A path that starts at `.agents` and runs to whitespace, a quote, a backtick,
+// or a bracket. The look-behind skips a name that only ends in `.agents`, such
+// as `config.agents`.
+const AGENTS_PATH = /(?<![\w.-])\.agents[^\s`'"<>()[\]{}]*/g;
+const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
 const MAX_ADAPTER_LINES = 30;
 const ROLE_PREFIX = 'repo-';
@@ -434,6 +433,23 @@ const checkAgentsMd = (report) => {
     report('AGENTS.md is missing; the installer links it as the always-on rules');
 };
 
+// The first `.agents` path in a line that is not inside `.agents/skills`, or
+// null. Canonical files may name a project's `.claude/` or `.codex/` folder, but
+// not `.agents/`, which was the layout of the project the files came from. Only
+// the `.agents/skills` folder stays, because Codex reads skills from it, both in
+// a repository and in the home folder.
+const staleAgentsPath = (text) => {
+  for (const [found] of text.matchAll(AGENTS_PATH)) {
+    const candidate = found.replace(TRAILING_PUNCTUATION, '');
+    // Another name that starts with `.agents`, such as `.agents.json`.
+    if (candidate !== '.agents' && !candidate.startsWith('.agents/')) continue;
+    const normalized = path.posix.normalize(candidate);
+    if (normalized === '.agents/skills' || normalized.startsWith('.agents/skills/')) continue;
+    return candidate;
+  }
+  return null;
+};
+
 // The adapters have their own, stricter rule in checkAdapterText. Fenced
 // examples are skipped; code spans are not, because a leftover path is most
 // often written as one.
@@ -444,11 +460,9 @@ const checkCanonicalPaths = (report) => {
   ].filter((file) => file.endsWith('.md') && trackedSet.has(file));
   for (const file of files) {
     for (const { line, text } of listProseLines(read(file))) {
-      const stale = STALE_CANONICAL_PATH.exec(text);
+      const stale = staleAgentsPath(text);
       if (stale !== null)
-        report(
-          `${file}:${line}: still points at \`${stale[0]}\`, which is not part of the toolkit`,
-        );
+        report(`${file}:${line}: still points at \`${stale}\`, which is not part of the toolkit`);
     }
   }
 };
