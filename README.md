@@ -90,9 +90,13 @@ removes the old entries and installs the renamed ones. What changes:
 - Anything you wrote that names an old skill or role, such as a setting that turns a skill off, a
   permission rule with its path, or a project's instructions that name `repo-plan`, keeps the old
   name. The installer never changes settings or instructions, so update those yourself.
-- If you already have a skill or role called `kit-<name>`, the installer stops and changes nothing.
-  Rename or move yours, then run it again. Until the install succeeds, the old links and Codex role
-  copies point at files that `git pull` removed.
+- If a file or folder of yours is already where the installer puts a `kit-` entry, such as
+  `~/.claude/skills/kit-plan`, the installer stops and changes nothing. Rename or move yours, then
+  run it again. Until the install succeeds, the old links and Codex role copies point at files that
+  `git pull` removed.
+- The installer checks paths, not names. Claude Code and Codex know a role by its `name` field, so a
+  role of yours in a file with another name can still use a `kit-` name. Check your own roles for a
+  duplicate name.
 
 ```sh
 git pull
