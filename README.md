@@ -12,9 +12,9 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - `adapters/claude/agents/kit-<name>.md` and `adapters/codex/agents/kit-<name>.toml` are the role
   adapters. Read-only roles keep `disallowedTools: Edit, Write` in Claude Code and
   `sandbox_mode = "read-only"` in Codex.
-- Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`, so
-  none of them clashes with your own skills and roles or with the built-in ones. The check fails on
-  a name without the prefix.
+- Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
+  makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
+  check fails on a name without the prefix.
 - `AGENTS.md` holds the always-on rules, which every session loads.
 
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
@@ -82,9 +82,17 @@ renamed, and after you edit or pull a change to a file in `adapters/codex/agents
 are copies. The installer adds new entries, replaces changed ones, removes the ones the toolkit no
 longer has, and skips the ones that are already in place.
 
-This also covers the move to `kit-` names (`plan` became `kit-plan`, and `/plan` became
-`/kit-plan`): run `git pull`, then `./install.sh`. The installer removes the old entries and
-installs the renamed ones.
+This also covers the move to `kit-` names: run `git pull`, then `./install.sh`. The installer
+removes the old entries and installs the renamed ones. What changes:
+
+- Each skill's name and folder: `plan` became `kit-plan`, and `/plan` became `/kit-plan`.
+- Each role's name and file: `repo-plan` became `kit-plan`, in `agents/kit-plan.md`.
+- Anything you wrote that names an old skill or role, such as a setting that turns a skill off, a
+  permission rule with its path, or a project's instructions that name `repo-plan`, keeps the old
+  name. The installer never changes settings or instructions, so update those yourself.
+- If you already have a skill or role called `kit-<name>`, the installer stops and changes nothing.
+  Rename or move yours, then run it again. Until the install succeeds, the old links and Codex role
+  copies point at files that `git pull` removed.
 
 ```sh
 git pull

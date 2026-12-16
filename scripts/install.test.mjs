@@ -641,10 +641,8 @@ describe('install.sh', () => {
       const first = run([], { script: path.join(oldCheckout, 'install.sh') });
       assert.equal(first.status, 0, first.stderr);
       const oldDestinations = [
-        ...SKILLS.flatMap((name) => [
-          `.claude/skills/${oldName(name)}`,
-          `.agents/skills/${oldName(name)}`,
-        ]),
+        ...CLAUDE_SKILLS.map((name) => `.claude/skills/${oldName(name)}`),
+        ...SKILLS.map((name) => `.agents/skills/${oldName(name)}`),
         ...CLAUDE_AGENTS.map((name) => `.claude/agents/${oldName(name)}`),
         ...CODEX_AGENTS.map((name) => `.codex/agents/${oldName(name)}`),
       ];

@@ -48,8 +48,8 @@ const AGENTS_PATH = /(?<![\w.-])\.agents[^\s`'"<>()[\]{}]*/g;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
 const MAX_ADAPTER_LINES = 30;
-// Every skill and role name starts with this, so the toolkit's entries never
-// clash with a user's own skills and roles, or with the clients' built-in ones.
+// Every skill and role name starts with this, which makes a clash with a user's
+// own skills and roles, or with the clients' built-in ones, much less likely.
 const NAME_PREFIX = 'kit-';
 
 // Agent Skills specification: the only top-level frontmatter keys.
