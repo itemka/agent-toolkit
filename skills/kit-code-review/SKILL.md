@@ -24,7 +24,7 @@ Review code changes and report actionable, evidence-grounded findings before mer
 
 - Current git diff or target files.
 - Related tests, docs, and contracts.
-- Relevant checklists: [code-review](../../checklists/code-review.md), [backend-api](../../checklists/backend-api.md), [security-review](../../checklists/security-review.md), [tests](../../checklists/tests.md), [documentation](../../checklists/documentation.md), and [pr-readiness](../../checklists/pr-readiness.md).
+- The checklists: always the [code-review checklist](../../checklists/code-review.md), plus the ones [Pass 1](#pass-1--triage-and-scope) picks for the touched areas.
 - Review scope: current diff, staged diff, last commit, branch range, PR, or explicit files.
 - Scope or non-goals, if parts of the diff should stay out of review.
 - Review focus areas such as correctness, security, API contracts, data migration, typing, tests, or frontend UX.
@@ -49,19 +49,28 @@ Use [kit-subagent-orchestration](../kit-subagent-orchestration/SKILL.md) for lau
 
 ## Workflow
 
-Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of draft findings. For tiny diffs (a few lines, no shared code, no contracts) collapse passes 1–2 and still run pass 3.
+Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of draft findings. For tiny diffs (a few lines, no shared code, no contracts) collapse passes 1–2, but still read the code-review checklist (Pass 1, step 1) and run pass 3.
 
 ### Pass 1 — Triage and scope
 
-1. Confirm the review target and inspect `git status`.
-2. Use the matching diff source, such as `git diff`, `git diff --cached`, `git show --stat --patch`, or a scoped file diff.
-3. Read the diff end-to-end before forming opinions.
-4. Classify touched areas (backend route, service, repository, schema, migration, frontend, tests, docs, agent/tooling).
-5. Load only the checklists that match the touched areas.
+1. Required, before anything else: read the [code-review checklist](../../checklists/code-review.md) in full. Passes 2 and 3 apply its sections. Do not review from memory.
+2. Confirm the review target and inspect `git status`.
+3. Use the matching diff source, such as `git diff`, `git diff --cached`, `git show --stat --patch`, or a scoped file diff.
+4. Read the diff end-to-end before forming opinions.
+5. Classify touched areas (backend route, service, repository, schema, migration, frontend, tests, docs, agent/tooling).
+6. Read, in full, every other checklist that matches a touched area, before Pass 2. Skip the ones that match nothing.
+
+   | Touched area                                                                       | Checklist                                              |
+   | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
+   | API routes, handlers, or request and response contracts                            | [backend-api](../../checklists/backend-api.md)         |
+   | Auth, authorization, secrets, input validation, dependencies, MCP config, or hooks | [security-review](../../checklists/security-review.md) |
+   | Tests or test setup                                                                | [tests](../../checklists/tests.md)                     |
+   | Docs, READMEs, or AI-agent docs                                                    | [documentation](../../checklists/documentation.md)     |
+   | The user asks whether the change is ready to merge                                 | [pr-readiness](../../checklists/pr-readiness.md)       |
 
 ### Pass 2 — Categorized critique
 
-1. Walk the diff a second time, this time applying [code-review checklist](../../checklists/code-review.md) categories in order: correctness → architecture → typing → errors → tests → security → readability → performance → docs → agent/tooling.
+1. Walk the diff a second time, this time applying [code-review checklist](../../checklists/code-review.md) categories in order: correctness → architecture → typing → errors → tests → security → readability → performance → docs → agent/tooling. Then apply the other checklists read in Pass 1, step 6.
 2. Drop each candidate finding into the [Finding Template](#finding-template). Capture evidence as a literal quote from the diff.
 3. Order categories so blocking risks (correctness, security, contracts, data) come before style or readability.
 4. When a category does not apply, skip it — do not invent findings to fill it.
@@ -120,13 +129,7 @@ Confidence (shape symbol, distinct from severity color so the two scales are nev
 
 ## Self-Critique Checklist
 
-Run during pass 3 against the draft findings. The full bullet list lives in the [code-review checklist](../../checklists/code-review.md#self-critique-pass). Summary:
-
-- Every finding has a real file:line and a verbatim evidence quote.
-- No finding speculates about behavior not visible in the diff or inspected nearby context.
-- Severity matches the table; must-fix findings are high confidence.
-- No duplicate findings or redundant suggestions.
-- No finding asks for a rewrite the user did not request.
+Run during pass 3 against the draft findings. The list lives only in the [code-review checklist](../../checklists/code-review.md#self-critique-pass), which Pass 1 has you read; it is not repeated here.
 
 ## Anti-Hallucination Guardrails
 
@@ -146,9 +149,9 @@ Group findings under these headings, in order. Keep each entry in the [Finding T
 - 🟡 **Nice-to-have** — small suggestions.
 - 🧪 **Test gaps** — missing coverage or weak assertions.
 - ❓ **Open questions** — anything unprovable from the diff or dependent on unseen context.
-- 📊 **Confidence summary** — one sentence: how thoroughly the diff was reviewed, what was not inspected, and what residual risk remains.
+- 📊 **Confidence summary** — one or two sentences: which checklists were read, how thoroughly the diff was reviewed, what was not inspected, and what residual risk remains.
 
-If no issues are found, say so directly and still produce the confidence summary plus any test gaps and open questions.
+If no issues are found, say so directly and still produce the confidence summary, with the checklists read, plus any test gaps and open questions.
 
 ## Safety Rules
 
@@ -158,6 +161,7 @@ If no issues are found, say so directly and still produce the confidence summary
 - Do not stage, unstage, commit, or otherwise change git state during a review unless the user explicitly asks for that git action. A request to fix review findings is not a request to stage those fixes.
 - Do not report speculation as a finding; use open questions or test gaps for unproven risks.
 - Do not skip pass 3. A first-draft review without self-verification is unfinished.
+- Do not skip the checklist reads in pass 1. A review that did not read the code-review checklist is unfinished.
 
 ## When Not To Use
 
