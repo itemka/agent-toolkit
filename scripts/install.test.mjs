@@ -37,8 +37,12 @@ const listNames = (directory, keep) =>
     .filter((entry) => keep(entry))
     .map((entry) => entry.name)
     .toSorted();
-const SKILLS = listNames('skills', (entry) => entry.isDirectory());
-const CLAUDE_SKILLS = listNames('adapters/claude/skills', (entry) => entry.isDirectory());
+// A skill folder counts only with a SKILL.md, as in install.sh, so a folder that git
+// left behind with an ignored file such as .DS_Store is skipped.
+const hasSkill = (directory) => (entry) =>
+  entry.isDirectory() && existsSync(path.join(REPO_ROOT, directory, entry.name, 'SKILL.md'));
+const SKILLS = listNames('skills', hasSkill('skills'));
+const CLAUDE_SKILLS = listNames('adapters/claude/skills', hasSkill('adapters/claude/skills'));
 const CLAUDE_AGENTS = listNames('adapters/claude/agents', (entry) => entry.name.endsWith('.md'));
 const CODEX_AGENTS = listNames('adapters/codex/agents', (entry) => entry.name.endsWith('.toml'));
 
@@ -646,8 +650,8 @@ describe('install.sh', () => {
       ];
       for (const destination of oldDestinations) assert.ok(isPresent(destination), destination);
 
-      // Pulling the renamed toolkit and running its installer: the entry that moves
-      // is the current link; every old skill and role is replaced by its kit- name.
+      // The renamed toolkit installed from another folder: current moves to it,
+      // and every old skill and role is replaced by its kit- name.
       const result = run();
 
       assert.equal(result.status, 0, result.stderr);
