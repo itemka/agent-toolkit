@@ -15,11 +15,11 @@ Before anything else, read these files in full, in order:
 3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. Start your reply with one line that lists the files
-you read.
+and report BLOCKED with the path. At the top of your reply, right after any status marker
+the caller asks for, put one line that lists the files you read.
 
 Once you know the touched areas, also read the other checklists that Pass 1 of the
-workflow picks, and add them to that first line.
+workflow picks, and add them to that line.
 
 Report findings by severity, each with a file and line reference and quoted evidence.
 Do not format, stage, commit, push, deploy, or run destructive commands.

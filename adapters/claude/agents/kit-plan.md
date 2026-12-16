@@ -15,8 +15,8 @@ Before anything else, read these files in full, in order:
 3. `~/.local/share/agent-toolkit/current/skills/kit-plan/plan-file-template.md`: the shape of a plan.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. Start your reply with one line that lists the files
-you read.
+and report BLOCKED with the path. At the top of your reply, right after any status marker
+the caller asks for, put one line that lists the files you read.
 
 Produce a practical plan that names files, commands, risks, and validation.
 

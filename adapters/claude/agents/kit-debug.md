@@ -14,8 +14,8 @@ Before anything else, read these files in full, in order:
 2. `~/.local/share/agent-toolkit/current/skills/kit-debug/SKILL.md`: the debugging workflow.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. Start your reply with one line that lists the files
-you read.
+and report BLOCKED with the path. At the top of your reply, right after any status marker
+the caller asks for, put one line that lists the files you read.
 
 Return the reproduction, the root cause with evidence, and the smallest fix as a
 recommendation. The kit-implement role or the main session applies the fix.
