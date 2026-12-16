@@ -2,7 +2,7 @@
 
 Use this checklist to review readiness; do not copy it into the PR body.
 For PR content and extra sections, follow the
-[pr-description skill](../skills/pr-description/SKILL.md).
+[kit-pr-description skill](../skills/kit-pr-description/SKILL.md).
 
 - Diff is focused on one coherent change.
 - The diff is small enough to review in one sitting — beyond roughly 400 changed lines, it is split or the handoff explains why it must land together.

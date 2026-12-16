@@ -1,10 +1,12 @@
 // Consistency check for the toolkit. Run it with `npm run check`.
 //
-// 1. Canonical skills carry spec-only frontmatter (Agent Skills specification).
+// 1. Canonical skills carry spec-only frontmatter (Agent Skills specification),
+//    and every skill name starts with `kit-`.
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
 //    source under the toolkit install location.
-// 3. Every role has exactly one Claude adapter and one Codex adapter that point
-//    at their source, keep the `repo-` name, and keep their read-only controls.
+// 3. Every role starts with `kit-` and has exactly one Claude adapter and one
+//    Codex adapter that point at their source, keep the role's name, and keep
+//    their read-only controls.
 // 4. Every relative Markdown link resolves, templates included.
 // 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
@@ -46,7 +48,9 @@ const AGENTS_PATH = /(?<![\w.-])\.agents[^\s`'"<>()[\]{}]*/g;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
 
 const MAX_ADAPTER_LINES = 30;
-const ROLE_PREFIX = 'repo-';
+// Every skill and role name starts with this, which makes a clash with a user's
+// own skills and roles, or with the clients' built-in ones, much less likely.
+const NAME_PREFIX = 'kit-';
 
 // Agent Skills specification: the only top-level frontmatter keys.
 const SPEC_SKILL_KEYS = new Set([
@@ -62,13 +66,13 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Roles that must stay read-only: no Edit or Write in Claude Code, and a
 // read-only sandbox in Codex. Every other role keeps both write tools.
 const READ_ONLY_ROLES = new Set([
-  'backend-architect',
-  'code-review',
-  'debug',
-  'plan',
-  'security-reviewer',
-  'task-analyst',
-  'tests',
+  'kit-backend-architect',
+  'kit-code-review',
+  'kit-debug',
+  'kit-plan',
+  'kit-security-reviewer',
+  'kit-task-analyst',
+  'kit-tests',
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
 
@@ -247,6 +251,8 @@ const checkSkills = (report) => {
         );
     }
     if (fields.name !== name) report(`${file}: \`name\` must equal the directory name \`${name}\``);
+    if (!name.startsWith(NAME_PREFIX))
+      report(`${file}: directory name must start with \`${NAME_PREFIX}\``);
     if (!SKILL_NAME.test(name) || name.length > 64)
       report(
         `${file}: directory name must be lowercase letters, digits, and single hyphens, up to 64 characters`,
@@ -310,8 +316,7 @@ const checkClaudeRole = (report, role) => {
     report(`${file}: ${problem}`);
     return;
   }
-  if (fields.name !== `${ROLE_PREFIX}${role}`)
-    report(`${file}: \`name\` must be \`${ROLE_PREFIX}${role}\``);
+  if (fields.name !== role) report(`${file}: \`name\` must be \`${role}\``);
   if (!isNonEmptyString(fields.description))
     report(`${file}: \`description\` must be a non-empty string`);
 
@@ -348,8 +353,7 @@ const checkCodexRole = (report, role) => {
     report(`${file}: invalid TOML: ${error.message.split('\n')[0]}`);
     return;
   }
-  if (toml.name !== `${ROLE_PREFIX}${role}`)
-    report(`${file}: \`name\` must be \`${ROLE_PREFIX}${role}\``);
+  if (toml.name !== role) report(`${file}: \`name\` must be \`${role}\``);
   if (!isNonEmptyString(toml.description))
     report(`${file}: \`description\` must be a non-empty string`);
   if (!isNonEmptyString(toml.developer_instructions))
@@ -393,6 +397,8 @@ const checkRoles = (report) => {
   }
 
   for (const role of roles) {
+    if (!role.startsWith(NAME_PREFIX))
+      report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
     const claudeDescription = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
     const codexDescription = codex.includes(role) ? checkCodexRole(report, role) : undefined;
     if (claudeDescription === undefined || codexDescription === undefined) continue;
