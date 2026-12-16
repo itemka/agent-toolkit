@@ -110,7 +110,7 @@ describe('headingSlugs', () => {
 
 describe('isLocalTarget', () => {
   it('accepts relative paths and anchors, and rejects URLs and absolute paths', () => {
-    assert.equal(isLocalTarget('../skills/plan/SKILL.md'), true);
+    assert.equal(isLocalTarget('../skills/kit-plan/SKILL.md'), true);
     assert.equal(isLocalTarget('#section'), true);
     assert.equal(isLocalTarget('https://example.com'), false);
     assert.equal(isLocalTarget('mailto:someone@example.com'), false);

@@ -131,30 +131,55 @@ describe('check', () => {
   });
 
   it('rejects a canonical skill key outside the Agent Skills spec', () => {
-    edit('skills/branch-naming/SKILL.md', 'metadata:', "argument-hint: '[task]'\nmetadata:");
+    edit('skills/kit-branch-naming/SKILL.md', 'metadata:', "argument-hint: '[task]'\nmetadata:");
 
     assertFails(/`argument-hint` is not an Agent Skills frontmatter key/);
   });
 
   it('rejects a skill without a Claude wrapper', () => {
-    rmSync(path.join(root, 'adapters/claude/skills/branch-naming'), { recursive: true });
+    rmSync(path.join(root, 'adapters/claude/skills/kit-branch-naming'), { recursive: true });
 
-    assertFails(/skills\/branch-naming: missing Claude wrapper/);
+    assertFails(/skills\/kit-branch-naming: missing Claude wrapper/);
+  });
+
+  it('rejects a skill folder whose name does not start with kit-', () => {
+    write(
+      'skills/zz/SKILL.md',
+      '---\nname: zz\ndescription: A skill that only a test makes.\n---\n\n# Zz\n',
+    );
+    track('skills/zz/SKILL.md');
+
+    assertFails(/skills\/zz\/SKILL\.md: directory name must start with `kit-`/);
+  });
+
+  it('rejects a role file whose name does not start with kit-', () => {
+    write('agents/zz.md', '# Zz\n');
+    track('agents/zz.md');
+
+    assertFails(/agents\/zz\.md: role name must start with `kit-`/);
+  });
+
+  it('rejects a role adapter that still has the old repo- name', () => {
+    edit('adapters/claude/agents/kit-plan.md', 'name: kit-plan', 'name: repo-plan');
+    edit('adapters/codex/agents/kit-debug.toml', 'name = "kit-debug"', 'name = "repo-debug"');
+
+    assertFails(/adapters\/claude\/agents\/kit-plan\.md: `name` must be `kit-plan`/);
+    assertFails(/adapters\/codex\/agents\/kit-debug\.toml: `name` must be `kit-debug`/);
   });
 
   it('rejects a wrapper description that differs from its skill', () => {
     edit(
-      'adapters/claude/skills/improve-token-usage/SKILL.md',
+      'adapters/claude/skills/kit-improve-token-usage/SKILL.md',
       'description: Investigate AI-session',
       'description: Investigate the AI-session',
     );
 
-    assertFails(/`description` must equal the one in skills\/improve-token-usage\/SKILL\.md/);
+    assertFails(/`description` must equal the one in skills\/kit-improve-token-usage\/SKILL\.md/);
   });
 
   it('rejects a wrapper that points at an old repository path', () => {
     edit(
-      'adapters/claude/skills/branch-naming/SKILL.md',
+      'adapters/claude/skills/kit-branch-naming/SKILL.md',
       '1. Read and follow',
       '1. Read `.agents/README.md`, then read and follow',
     );
@@ -163,33 +188,33 @@ describe('check', () => {
   });
 
   it('rejects a wrapper over the thin-adapter line limit', () => {
-    const file = 'adapters/claude/skills/branch-naming/SKILL.md';
+    const file = 'adapters/claude/skills/kit-branch-naming/SKILL.md';
     write(file, `${read(file)}${'\nPadding.'.repeat(20)}\n`);
 
     assertFails(/over the 30-line limit for thin adapters/);
   });
 
   it('rejects a read-only Claude role that can write', () => {
-    edit('adapters/claude/agents/plan.md', 'disallowedTools: Edit, Write\n', '');
+    edit('adapters/claude/agents/kit-plan.md', 'disallowedTools: Edit, Write\n', '');
 
     assertFails(/read-only role must list `Edit` in `disallowedTools`/);
   });
 
   it('rejects a Codex role description that differs from the Claude adapter', () => {
     edit(
-      'adapters/codex/agents/maintain-agent-docs.toml',
+      'adapters/codex/agents/kit-maintain-agent-docs.toml',
       'description = "Use to maintain AI-agent docs:',
       'description = "Use to maintain AI-agent docs and commands:',
     );
 
     assertFails(
-      /adapters\/codex\/agents\/maintain-agent-docs\.toml: `description` must equal the one in adapters\/claude\/agents\/maintain-agent-docs\.md/,
+      /adapters\/codex\/agents\/kit-maintain-agent-docs\.toml: `description` must equal the one in adapters\/claude\/agents\/kit-maintain-agent-docs\.md/,
     );
   });
 
   it('rejects a read-only Codex role without a read-only sandbox', () => {
     edit(
-      'adapters/codex/agents/plan.toml',
+      'adapters/codex/agents/kit-plan.toml',
       'sandbox_mode = "read-only"',
       'sandbox_mode = "workspace-write"',
     );
@@ -220,7 +245,7 @@ describe('check', () => {
     const allowed = [
       '`.agents/skills/<name>`',
       '`~/.agents/skills/<name>`',
-      '`.agents/skills/plan/SKILL.md`',
+      '`.agents/skills/kit-plan/SKILL.md`',
       'the `.agents/skills` folder.',
       'the folder .agents/skills.',
       '`config.agents`',
@@ -315,9 +340,9 @@ describe('check', () => {
     it('does not let an untracked file satisfy an adapter reference', () => {
       write('docs/extra.md', '# Extra\n');
       edit(
-        'adapters/claude/agents/plan.md',
-        '~/.local/share/agent-toolkit/current/agents/plan.md',
-        '~/.local/share/agent-toolkit/current/agents/plan.md and ~/.local/share/agent-toolkit/current/docs/extra.md',
+        'adapters/claude/agents/kit-plan.md',
+        '~/.local/share/agent-toolkit/current/agents/kit-plan.md',
+        '~/.local/share/agent-toolkit/current/agents/kit-plan.md and ~/.local/share/agent-toolkit/current/docs/extra.md',
       );
 
       assertFails(/current\/docs\/extra\.md does not exist in the toolkit/);
@@ -328,9 +353,9 @@ describe('check', () => {
       writeFileSync(outside, '# Outside\n');
       try {
         edit(
-          'adapters/claude/agents/plan.md',
-          '~/.local/share/agent-toolkit/current/agents/plan.md',
-          `~/.local/share/agent-toolkit/current/agents/plan.md and ~/.local/share/agent-toolkit/current/../${path.basename(outside)}`,
+          'adapters/claude/agents/kit-plan.md',
+          '~/.local/share/agent-toolkit/current/agents/kit-plan.md',
+          `~/.local/share/agent-toolkit/current/agents/kit-plan.md and ~/.local/share/agent-toolkit/current/../${path.basename(outside)}`,
         );
 
         assertFails(/current\/\.\.\/.*-outside\.md does not exist in the toolkit/);

@@ -68,7 +68,7 @@ Use for diff-focused reviews. Lead with blocking issues and keep suggestions sma
 
 ## Severity & Confidence
 
-The severity and confidence definitions live in the [code-review skill](../skills/code-review/SKILL.md#severity--confidence). Apply them when labeling findings; do not restate them here.
+The severity and confidence definitions live in the [kit-code-review skill](../skills/kit-code-review/SKILL.md#severity--confidence). Apply them when labeling findings; do not restate them here.
 
 ## Self-Critique Pass
 
@@ -77,7 +77,7 @@ Run after drafting findings, before delivering the review.
 - Every finding has a real file and line that can be re-located in the diff.
 - Every finding has a verbatim evidence quote, not a paraphrase.
 - No finding speculates about behavior not visible in the diff or inspected nearby context.
-- Severity matches the [Severity & Confidence](../skills/code-review/SKILL.md#severity--confidence) table; must-fix findings are high confidence.
+- Severity matches the [Severity & Confidence](../skills/kit-code-review/SKILL.md#severity--confidence) table; must-fix findings are high confidence.
 - No duplicate findings — merge entries that share a root cause.
 - No finding requests an unrelated refactor, rename, or dependency change.
 - Mechanical style issues (formatter or linter territory) are not flagged.

@@ -129,6 +129,9 @@ const snapshot = (root) => {
 };
 const withoutDirectories = (lines) => lines.filter((line) => !line.startsWith('dir '));
 
+// A skill or role name from before the rename, which had no `kit-` prefix.
+const oldName = (name) => name.replace(/^kit-/, '');
+
 // The closing line of an install.
 const summary = (created, replaced, removed = 0, left = 0) =>
   new RegExp(
@@ -612,6 +615,68 @@ describe('install.sh', () => {
       );
       assert.equal(
         manifestLines().some((line) => /\/(alpha|planner\.md|planner\.toml)\t/.test(line)),
+        false,
+      );
+    });
+
+    it('replaces an install of the old names with the kit- names of this toolkit', () => {
+      // The toolkit as it was before the rename: the same skills and roles, without the prefix.
+      const oldCheckout = path.join(scratch, 'old checkout');
+      write(path.join(oldCheckout, 'AGENTS.md'), '# Rules\n');
+      for (const name of SKILLS) write(path.join(oldCheckout, 'skills', oldName(name), 'SKILL.md'));
+      for (const name of CLAUDE_SKILLS) {
+        write(path.join(oldCheckout, 'adapters/claude/skills', oldName(name), 'SKILL.md'));
+      }
+      for (const name of CLAUDE_AGENTS) {
+        write(path.join(oldCheckout, 'adapters/claude/agents', oldName(name)));
+      }
+      for (const name of CODEX_AGENTS) {
+        write(path.join(oldCheckout, 'adapters/codex/agents', oldName(name)));
+      }
+      cpSync(INSTALL, path.join(oldCheckout, 'install.sh'));
+      const first = run([], { script: path.join(oldCheckout, 'install.sh') });
+      assert.equal(first.status, 0, first.stderr);
+      const oldDestinations = [
+        ...SKILLS.flatMap((name) => [
+          `.claude/skills/${oldName(name)}`,
+          `.agents/skills/${oldName(name)}`,
+        ]),
+        ...CLAUDE_AGENTS.map((name) => `.claude/agents/${oldName(name)}`),
+        ...CODEX_AGENTS.map((name) => `.codex/agents/${oldName(name)}`),
+      ];
+      for (const destination of oldDestinations) assert.ok(isPresent(destination), destination);
+
+      // Pulling the renamed toolkit and running its installer: the entry that moves
+      // is the current link; every old skill and role is replaced by its kit- name.
+      const result = run();
+
+      assert.equal(result.status, 0, result.stderr);
+      const entries = oldDestinations.length;
+      assert.match(result.stdout, summary(entries, 1, entries));
+      for (const destination of oldDestinations)
+        assert.equal(isPresent(destination), false, destination);
+      assertLinks(expectedLinks(home));
+      assertCodexRoles(home);
+      for (const folder of [
+        '.claude/skills',
+        '.agents/skills',
+        '.claude/agents',
+        '.codex/agents',
+      ]) {
+        const names = readdirSync(path.join(home, folder));
+        assert.ok(names.length > 0, folder);
+        assert.deepEqual(
+          names.filter((name) => !name.startsWith('kit-')),
+          [],
+          `${folder} holds a name without the kit- prefix`,
+        );
+      }
+      assert.equal(
+        manifestLines().some((line) =>
+          oldDestinations.some(
+            (destination) => line.split('\t')[1] === path.join(home, destination),
+          ),
+        ),
         false,
       );
     });
