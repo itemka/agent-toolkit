@@ -60,13 +60,13 @@ Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of 
 5. Classify touched areas (backend route, service, repository, schema, migration, frontend, tests, docs, agent/tooling).
 6. Read, in full, every other checklist that matches a touched area, before Pass 2. Skip the ones that match nothing.
 
-   | Touched area                                                                       | Checklist                                              |
-   | ---------------------------------------------------------------------------------- | ------------------------------------------------------ |
-   | API routes, handlers, or request and response contracts                            | [backend-api](../../checklists/backend-api.md)         |
-   | Auth, authorization, secrets, input validation, dependencies, MCP config, or hooks | [security-review](../../checklists/security-review.md) |
-   | Tests or test setup                                                                | [tests](../../checklists/tests.md)                     |
-   | Docs, READMEs, or AI-agent docs                                                    | [documentation](../../checklists/documentation.md)     |
-   | The user asks whether the change is ready to merge                                 | [pr-readiness](../../checklists/pr-readiness.md)       |
+   | Touched area                                                                                                                                                       | Checklist                                              |
+   | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+   | API routes, handlers, or request and response contracts                                                                                                            | [backend-api](../../checklists/backend-api.md)         |
+   | Auth, authorization, input validation, data exposure, secrets, logging, uploads, webhooks, rate limits, CORS, security headers, dependencies, MCP config, or hooks | [security-review](../../checklists/security-review.md) |
+   | Tests or test setup                                                                                                                                                | [tests](../../checklists/tests.md)                     |
+   | Docs, READMEs, or AI-agent docs                                                                                                                                    | [documentation](../../checklists/documentation.md)     |
+   | The user asks whether the change is ready to merge                                                                                                                 | [pr-readiness](../../checklists/pr-readiness.md)       |
 
 ### Pass 2 — Categorized critique
 

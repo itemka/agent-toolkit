@@ -78,6 +78,10 @@ const READ_ONLY_ROLES = new Set([
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
 
+// Codex has no per-role read-only control, so this sentence in a read-only
+// role's instructions is all that keeps it from writing.
+const CODEX_READ_ONLY_TEXT = 'Stay read-only: do not edit, create, or delete files';
+
 // Session settings that Codex ignores in a custom agent file: a role runs with the
 // parent session's sandbox, approvals, provider, and MCP servers. Setting one
 // would suggest a control that does not exist.
@@ -223,14 +227,19 @@ const splitList = (value) =>
 // Shared by every adapter: thin, pointing at an existing toolkit file, and free
 // of pointers to the old `.agents/`, `.claude/`, or `.codex/` locations. `text`
 // is the whole file; `instructions` is the part a client reads as instructions.
+// The toolkit paths that adapter instructions name under the install location.
+const installReferences = (instructions) => [
+  ...new Set([...instructions.matchAll(INSTALL_REFERENCE)].map((match) => match[1] ?? '')),
+];
+
 const checkAdapterText = (report, file, { instructions, source, text }) => {
   const lines = lineCount(text);
   if (lines > MAX_ADAPTER_LINES)
     report(`${file}: ${lines} lines, over the ${MAX_ADAPTER_LINES}-line limit for thin adapters`);
-  const references = [...instructions.matchAll(INSTALL_REFERENCE)].map((match) => match[1] ?? '');
+  const references = installReferences(instructions);
   if (!references.includes(source))
     report(`${file}: must point to its source at ${INSTALL_ROOT}/${source}`);
-  for (const reference of new Set(references)) {
+  for (const reference of references) {
     if (!exists(reference))
       report(`${file}: ${INSTALL_ROOT}/${reference} does not exist in the toolkit`);
   }
@@ -354,7 +363,7 @@ const checkClaudeRole = (report, role) => {
     source: `agents/${role}.md`,
     text: read(file),
   });
-  return fields.description;
+  return { description: fields.description, references: installReferences(body) };
 };
 
 const checkCodexRole = (report, role) => {
@@ -372,6 +381,12 @@ const checkCodexRole = (report, role) => {
   if (!isNonEmptyString(toml.developer_instructions))
     report(`${file}: \`developer_instructions\` must be a non-empty string`);
 
+  const instructions = String(toml.developer_instructions ?? '');
+  const saysReadOnly = instructions.replaceAll(/\s+/g, ' ').includes(CODEX_READ_ONLY_TEXT);
+  if (READ_ONLY_ROLES.has(role) && !saysReadOnly)
+    report(`${file}: read-only role must say "${CODEX_READ_ONLY_TEXT}"`);
+  if (!READ_ONLY_ROLES.has(role) && saysReadOnly)
+    report(`${file}: only read-only roles say "${CODEX_READ_ONLY_TEXT}"`);
   for (const key of IGNORED_CODEX_ROLE_KEYS) {
     if (Object.hasOwn(toml, key))
       report(
@@ -379,11 +394,11 @@ const checkCodexRole = (report, role) => {
       );
   }
   checkAdapterText(report, file, {
-    instructions: String(toml.developer_instructions ?? ''),
+    instructions,
     source: `agents/${role}.md`,
     text: read(file),
   });
-  return toml.description;
+  return { description: toml.description, references: installReferences(instructions) };
 };
 
 const checkRoles = (report) => {
@@ -412,10 +427,16 @@ const checkRoles = (report) => {
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
-    const claudeDescription = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
-    const codexDescription = codex.includes(role) ? checkCodexRole(report, role) : undefined;
-    if (claudeDescription === undefined || codexDescription === undefined) continue;
-    if (claudeDescription !== codexDescription)
+    const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
+    const codexRole = codex.includes(role) ? checkCodexRole(report, role) : undefined;
+    if (claudeRole === undefined || codexRole === undefined) continue;
+    const claudeReads = claudeRole.references.toSorted().join(', ');
+    const codexReads = codexRole.references.toSorted().join(', ');
+    if (claudeReads !== codexReads)
+      report(
+        `adapters/codex/agents/${role}.toml: must point at the same toolkit files as adapters/claude/agents/${role}.md (${codexReads} vs ${claudeReads})`,
+      );
+    if (claudeRole.description !== codexRole.description)
       report(
         `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
       );

@@ -63,10 +63,11 @@ How it stays safe:
   Codex to read that file, because Codex has no import syntax. Codex reads
   `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
   empty, so the link has no effect while an override file is there.
-- The Claude skill wrappers do not read any `AGENTS.md` themselves. Claude Code gets the toolkit
-  rules through `~/.claude/CLAUDE.md`, so add the import line above if that file had content. A
-  project that has both `CLAUDE.md` and `AGENTS.md` needs `@AGENTS.md` in its `CLAUDE.md`, because
-  Claude Code then reads only `CLAUDE.md`.
+- The Claude skill wrappers and role adapters do not read any `AGENTS.md` themselves. Claude Code
+  gets the toolkit rules through `~/.claude/CLAUDE.md`, so add the import line above if that file
+  had content. In a project, a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` stops Claude
+  Code from reading the project's `AGENTS.md` by default. Add `@AGENTS.md` to that file, or set
+  Claude Code's Project instructions option to `claude-md-and-agents-md`.
 - Every link and copy it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line
   per entry with the tool, the path, and either the link's target or the copy's checksum, separated
   by tabs.
@@ -167,10 +168,10 @@ files. It verifies:
 - skill frontmatter is YAML with spec-only keys, and each name matches its directory;
 - every skill and role name starts with `kit-`;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
-  right names and descriptions;
-- read-only Claude roles keep `disallowedTools: Edit, Write`, and no Codex role sets
-  `sandbox_mode`, `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a
-  role file;
+  right names and descriptions, and both adapters of a role point at the same toolkit files;
+- read-only Claude roles keep `disallowedTools: Edit, Write`, read-only Codex roles say they stay
+  read-only, and no Codex role sets `sandbox_mode`, `approval_policy`, `model_provider`, or
+  `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

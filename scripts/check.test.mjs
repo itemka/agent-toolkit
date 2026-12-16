@@ -218,9 +218,40 @@ describe('check', () => {
       'developer_instructions = """',
       'sandbox_mode = "read-only"\napproval_policy = "never"\ndeveloper_instructions = """',
     );
+    const implement = 'adapters/codex/agents/kit-implement.toml';
+    edit(
+      implement,
+      'developer_instructions = """',
+      'model_provider = "other"\ndeveloper_instructions = """',
+    );
+    write(implement, `${read(implement)}\n[mcp_servers.example]\ncommand = "example"\n`);
 
-    assertFails(/kit-plan\.toml: remove `sandbox_mode`; Codex ignores it in a role file/);
-    assertFails(/kit-plan\.toml: remove `approval_policy`; Codex ignores it in a role file/);
+    const result = runCheck();
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /kit-plan\.toml: remove `sandbox_mode`; Codex ignores it/);
+    assert.match(result.stderr, /kit-plan\.toml: remove `approval_policy`; Codex ignores it/);
+    assert.match(result.stderr, /kit-implement\.toml: remove `model_provider`; Codex ignores it/);
+    assert.match(result.stderr, /kit-implement\.toml: remove `mcp_servers`; Codex ignores it/);
+  });
+
+  it('rejects a read-only Codex role that no longer says it stays read-only', () => {
+    edit('adapters/codex/agents/kit-tests.toml', 'Stay read-only: do not edit', 'Do not edit');
+
+    assertFails(
+      /kit-tests\.toml: read-only role must say "Stay read-only: do not edit, create, or delete files"/,
+    );
+  });
+
+  it('rejects a Codex role that reads other toolkit files than its Claude adapter', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n',
+      '',
+    );
+
+    assertFails(
+      /kit-code-review\.toml: must point at the same toolkit files as adapters\/claude\/agents\/kit-code-review\.md/,
+    );
   });
 
   it('rejects a broken relative link and a missing heading anchor', () => {

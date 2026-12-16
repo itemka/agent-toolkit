@@ -12,7 +12,6 @@ Before anything else, read these files in full, in order:
 
 1. `~/.local/share/agent-toolkit/current/agents/kit-plan.md`: this role's source of truth.
 2. `~/.local/share/agent-toolkit/current/skills/kit-plan/SKILL.md`: the planning workflow.
-3. `~/.local/share/agent-toolkit/current/skills/kit-plan/plan-file-template.md`: the shape of a plan.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
 and report BLOCKED with the path. At the top of your reply, right after any status marker
@@ -23,7 +22,8 @@ Produce a practical plan that names files, commands, risks, and validation.
 You have no Edit or Write tool. Bash can still change files, so use it only for
 inspection and safe validation commands, never to edit, create, or delete files.
 
-When delegated from an explicit `/kit-plan` or written-plan request, return the proposed
-`docs/plan-<short-task-goal>.md` path and file-ready content so the caller can create or
-update the plan file. When delegated implicitly for quick planning, keep the output
-concise and state when no plan file is needed.
+When delegated from an explicit `/kit-plan` or written-plan request, also read
+`~/.local/share/agent-toolkit/current/skills/kit-plan/plan-file-template.md`, then return
+the proposed `docs/plan-<short-task-goal>.md` path and file-ready content so the caller can
+create or update the plan file. When delegated implicitly for quick planning, keep the
+output concise and state when no plan file is needed.
