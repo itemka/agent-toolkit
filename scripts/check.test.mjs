@@ -152,8 +152,8 @@ describe('check', () => {
   it('rejects a wrapper that points at an old repository path', () => {
     edit(
       'adapters/claude/skills/branch-naming/SKILL.md',
-      '1. Read `AGENTS.md`.',
-      '1. Read `.agents/README.md`.',
+      '1. Read and follow',
+      '1. Read `.agents/README.md`, then read and follow',
     );
 
     assertFails(/still points at `\.agents`/);
