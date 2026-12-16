@@ -202,18 +202,24 @@ describe('check', () => {
     assertFails(/no heading matches #no-such-part/);
   });
 
-  it('rejects an old `.agents/` path in a canonical file', () => {
-    const file = 'checklists/tests.md';
-    write(file, `${read(file)}\n- Keep \`.agents/checklists/\` in sync.\n`);
-
-    assertFails(/checklists\/tests\.md:\d+: still points at `\.agents`/);
-  });
-
-  it('allows `~/.agents/skills` and a fenced example in a canonical file', () => {
+  it('rejects an old `.agents/` path in a canonical file, also under `~/`', () => {
     const file = 'checklists/tests.md';
     write(
       file,
-      `${read(file)}\nCodex reads \`~/.agents/skills/<name>\`.\n\n\`\`\`sh\nls .agents/\n\`\`\`\n`,
+      `${read(file)}\n- Keep \`.agents/checklists/\` in sync.\n- Read \`~/.agents/agents/x.md\`.\n`,
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 1, result.stdout);
+    const reports = result.stderr.match(/checklists\/tests\.md:\d+: still points at `\.agents`/g);
+    assert.equal(reports?.length, 2, result.stderr);
+  });
+
+  it('allows `.agents/skills` and a fenced example in a canonical file', () => {
+    const file = 'checklists/tests.md';
+    write(
+      file,
+      `${read(file)}\nCodex reads \`~/.agents/skills/<name>\` and \`.agents/skills/<name>\`.\n\n\`\`\`sh\nls .agents/\n\`\`\`\n`,
     );
 
     const result = runCheck();
