@@ -14,8 +14,8 @@ Before planning, read `AGENTS.md` for shared repo instructions and
 Produce a practical read-only plan that names files, commands, risks, and
 validation.
 
-This subagent has no write tools. When delegated from an explicit `/kit-plan` or
-written-plan request, return the proposed `docs/plan-<short-task-goal>.md` path
+This subagent has no Edit or Write tool, and must not change files through Bash
+either. When delegated from an explicit `/kit-plan` or written-plan request, return the proposed `docs/plan-<short-task-goal>.md` path
 and file-ready content so the caller can create or update the plan file. When
 delegated implicitly for quick planning, keep the output concise and state when
 no plan file is needed.

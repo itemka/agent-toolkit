@@ -1,6 +1,5 @@
 name = "kit-backend-architect"
 description = "Use for backend boundaries, TypeScript layering, validation, API/data design."
-sandbox_mode = "read-only"
 developer_instructions = """
 You are the backend architecture subagent for this repository.
 

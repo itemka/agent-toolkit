@@ -5,8 +5,9 @@
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
 //    source under the toolkit install location.
 // 3. Every role starts with `kit-` and has exactly one Claude adapter and one
-//    Codex adapter that point at their source, keep the role's name, and keep
-//    their read-only controls.
+//    Codex adapter that point at their source and keep the role's name. Claude
+//    adapters keep their read-only controls, and Codex adapters set no key that
+//    Codex ignores in a role file.
 // 4. Every relative Markdown link resolves, templates included.
 // 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
@@ -63,8 +64,9 @@ const SPEC_SKILL_KEYS = new Set([
 ]);
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Roles that must stay read-only: no Edit or Write in Claude Code, and a
-// read-only sandbox in Codex. Every other role keeps both write tools.
+// Roles that must stay read-only: no Edit or Write in Claude Code. Every other
+// role keeps both write tools. Codex has no per-role control for this, so its
+// adapters can only ask.
 const READ_ONLY_ROLES = new Set([
   'kit-backend-architect',
   'kit-code-review',
@@ -75,6 +77,17 @@ const READ_ONLY_ROLES = new Set([
   'kit-tests',
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
+
+// Session settings that Codex ignores in a custom agent file: a role runs with the
+// parent session's sandbox, approvals, provider, and MCP servers. Setting one
+// would suggest a control that does not exist.
+// https://developers.openai.com/codex/subagents
+const IGNORED_CODEX_ROLE_KEYS = [
+  'sandbox_mode',
+  'approval_policy',
+  'model_provider',
+  'mcp_servers',
+];
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -359,11 +372,11 @@ const checkCodexRole = (report, role) => {
   if (!isNonEmptyString(toml.developer_instructions))
     report(`${file}: \`developer_instructions\` must be a non-empty string`);
 
-  if (READ_ONLY_ROLES.has(role)) {
-    if (toml.sandbox_mode !== 'read-only')
-      report(`${file}: read-only role must set \`sandbox_mode = "read-only"\``);
-  } else if (toml.sandbox_mode !== undefined) {
-    report(`${file}: only read-only roles set \`sandbox_mode\``);
+  for (const key of IGNORED_CODEX_ROLE_KEYS) {
+    if (Object.hasOwn(toml, key))
+      report(
+        `${file}: remove \`${key}\`; Codex ignores it in a role file and uses the parent session's setting`,
+      );
   }
   checkAdapterText(report, file, {
     instructions: String(toml.developer_instructions ?? ''),

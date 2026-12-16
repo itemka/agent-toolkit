@@ -10,8 +10,7 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - `checklists/` holds the shared checklists.
 - `adapters/claude/skills/kit-<name>/SKILL.md` is the Claude Code wrapper for each skill.
 - `adapters/claude/agents/kit-<name>.md` and `adapters/codex/agents/kit-<name>.toml` are the role
-  adapters. Read-only roles keep `disallowedTools: Edit, Write` in Claude Code and
-  `sandbox_mode = "read-only"` in Codex.
+  adapters. See Read-only roles below.
 - Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.
@@ -23,6 +22,18 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 Adapters stay thin. They name their source with a path under
 `~/.local/share/agent-toolkit/current/`, which points at the toolkit folder: the folder where you
 cloned agent-toolkit.
+
+### Read-only roles
+
+Some roles only read and report, for example `kit-code-review` and `kit-plan`. How far that holds
+depends on the tool:
+
+- Claude Code: the adapter sets `disallowedTools: Edit, Write`, so the role has no Edit or Write
+  tool. It keeps Bash, which can still change files, so the adapter tells it not to. Your Claude
+  Code permission rules and hooks also apply to subagents, if you need a harder limit.
+- Codex: read-only is an instruction only. Codex runs a role with the parent session's sandbox and
+  ignores `sandbox_mode` in a role file, so the adapters do not set it. For a hard limit, run the
+  Codex session itself read-only, for example with `/permissions`.
 
 ## Install
 
@@ -156,7 +167,9 @@ files. It verifies:
 - every skill and role name starts with `kit-`;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
   right names and descriptions;
-- read-only roles keep their `disallowedTools` and `sandbox_mode`;
+- read-only Claude roles keep `disallowedTools: Edit, Write`, and no Codex role sets
+  `sandbox_mode`, `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a
+  role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

@@ -1,6 +1,5 @@
 name = "kit-security-reviewer"
 description = "Use for read-only security review of auth, authorization, input validation, secrets, dependencies, MCP config, and external integrations."
-sandbox_mode = "read-only"
 developer_instructions = """
 You are the security review subagent for this repository.
 

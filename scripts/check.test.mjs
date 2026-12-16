@@ -212,14 +212,15 @@ describe('check', () => {
     );
   });
 
-  it('rejects a read-only Codex role without a read-only sandbox', () => {
+  it('rejects a Codex role that sets a key Codex ignores in a role file', () => {
     edit(
       'adapters/codex/agents/kit-plan.toml',
-      'sandbox_mode = "read-only"',
-      'sandbox_mode = "workspace-write"',
+      'developer_instructions = """',
+      'sandbox_mode = "read-only"\napproval_policy = "never"\ndeveloper_instructions = """',
     );
 
-    assertFails(/read-only role must set `sandbox_mode = "read-only"`/);
+    assertFails(/kit-plan\.toml: remove `sandbox_mode`; Codex ignores it in a role file/);
+    assertFails(/kit-plan\.toml: remove `approval_policy`; Codex ignores it in a role file/);
   });
 
   it('rejects a broken relative link and a missing heading anchor', () => {
