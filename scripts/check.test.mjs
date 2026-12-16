@@ -53,6 +53,9 @@ const gitFreeEnvironment = (extra = {}) => {
   };
 };
 
+// One Markdown list item that mentions a path, for the old-path test.
+const pathBullet = (text) => `- See ${text}`;
+
 const git = (cwd, ...args) => {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: gitFreeEnvironment() });
   assert.equal(result.status, 0, result.stderr);
@@ -217,10 +220,9 @@ describe('check', () => {
       '`config.agents`',
       '`team.agents/plan.md`',
     ];
-    const bullet = (text) => `- See ${text}`;
     const text = [
       read(file),
-      ...[...rejected, ...allowed].map(bullet),
+      ...[...rejected, ...allowed].map((entry) => pathBullet(entry)),
       '',
       '```sh',
       'ls .agents/',
@@ -236,8 +238,8 @@ describe('check', () => {
       ...result.stderr.matchAll(/checklists\/tests\.md:(\d+): still points at `\.agents`/g),
     ].map((match) => Number(match[1]));
     const lines = text.split('\n');
-    const lineOf = (entry) => lines.indexOf(bullet(entry)) + 1;
-    assert.deepEqual(reported, rejected.map(lineOf), result.stderr);
+    const expected = rejected.map((entry) => lines.indexOf(pathBullet(entry)) + 1);
+    assert.deepEqual(reported, expected, result.stderr);
   });
 
   it('rejects a missing AGENTS.md', () => {
