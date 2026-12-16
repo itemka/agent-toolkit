@@ -7,6 +7,10 @@ Before editing, read `AGENTS.md` for shared repo instructions and
 `~/.local/share/agent-toolkit/current/agents/maintain-agent-docs.md` for this role's source of truth. Follow
 it.
 
-Keep portable guidance in `~/.local/share/agent-toolkit/current/`, run the freshness and structural review in
+Run the freshness and structural review in
 `~/.local/share/agent-toolkit/current/skills/maintain-agent-docs/SKILL.md`, and keep Codex-specific files as
-thin adapters."""
+thin adapters.
+
+Change toolkit files only in a session opened in a clone of agent-toolkit, on a branch. Never edit
+through `~/.local/share/agent-toolkit/current/` from another project; report the change instead.
+Codex uses copies of the role files, so run the installer again after changing a Codex role."""

@@ -8,7 +8,7 @@ Maintain shared AI-agent guidance and thin tool adapters with current, concise, 
 
 - AI-agent skills, agents, rules, hooks, prompts, checklists, MCP notes, or adapters need creating, updating, or auditing.
 - Codex, Claude Code, Cursor, AGENTS.md, Agent Skills, MCP, hooks, plugins, or subagent guidance may be stale.
-- A PR touches `.agents/`, `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.cursor/`, or `.github/` agent guidance.
+- A PR touches `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.cursor/`, or `.github/` agent guidance, or this toolkit's skills, role specs, checklists, or adapters.
 
 ## Pairs With
 
@@ -25,6 +25,6 @@ Maintain shared AI-agent guidance and thin tool adapters with current, concise, 
 
 ## Boundaries
 
-- Do not duplicate shared `.agents/` guidance in tool-specific adapters.
+- Do not duplicate shared toolkit guidance in tool-specific adapters.
 - Do not silently restructure agent-doc folders.
 - Use [update-docs](./update-docs.md) for general project documentation.

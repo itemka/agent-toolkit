@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-07-03'
+  last-reviewed: '2026-12-16'
 ---
 
 # Update Docs
@@ -42,7 +42,7 @@ Keep general project documentation accurate, concise, and tied to real code beha
 
 - Product, setup, API, and learning docs belong under `docs/` or the nearest package/app README.
 - Repo workflow docs belong in the smallest relevant contributor-facing surface.
-- AI-agent docs belong in `.agents/` and are maintained through [maintain-agent-docs](../maintain-agent-docs/SKILL.md).
+- AI-agent docs (the project's `AGENTS.md`, `CLAUDE.md`, and tool folders) are maintained through [maintain-agent-docs](../maintain-agent-docs/SKILL.md).
 
 ## Workflow
 
