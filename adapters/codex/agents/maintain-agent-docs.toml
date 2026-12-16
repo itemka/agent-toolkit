@@ -1,5 +1,5 @@
 name = "repo-maintain-agent-docs"
-description = "Use to maintain AI-agent docs, skills, commands, hooks, MCP notes, and thin tool adapters."
+description = "Use to maintain AI-agent docs: skills, role specs, rules, checklists, hooks, MCP notes, and thin tool adapters."
 developer_instructions = """
 You are the AI-agent documentation subagent for this repository.
 

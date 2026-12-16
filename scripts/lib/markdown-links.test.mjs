@@ -5,6 +5,7 @@ import {
   headingSlugs,
   isLocalTarget,
   listLinks,
+  listProseLines,
   mapLinks,
   splitTarget,
 } from './markdown-links.mjs';
@@ -41,6 +42,17 @@ describe('listLinks', () => {
     const markdown = ['````', '```', '[inside](inside.md)', '````', '[after](after.md)'].join('\n');
 
     assert.deepEqual(listLinks(markdown), [{ line: 5, target: 'after.md' }]);
+  });
+});
+
+describe('listProseLines', () => {
+  it('lists lines outside fenced code blocks, code spans included', () => {
+    const markdown = ['Use `.agents/` here.', '```sh', 'ls .agents/', '```', 'After.'].join('\n');
+
+    assert.deepEqual(listProseLines(markdown), [
+      { line: 1, text: 'Use `.agents/` here.' },
+      { line: 5, text: 'After.' },
+    ]);
   });
 });
 

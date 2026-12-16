@@ -172,6 +172,18 @@ describe('check', () => {
     assertFails(/read-only role must list `Edit` in `disallowedTools`/);
   });
 
+  it('rejects a Codex role description that differs from the Claude adapter', () => {
+    edit(
+      'adapters/codex/agents/plan.toml',
+      'description = "Use to turn',
+      'description = "Use to quickly turn',
+    );
+
+    assertFails(
+      /adapters\/codex\/agents\/plan\.toml: `description` must equal the one in adapters\/claude\/agents\/plan\.md/,
+    );
+  });
+
   it('rejects a read-only Codex role without a read-only sandbox', () => {
     edit(
       'adapters/codex/agents/plan.toml',
@@ -188,6 +200,24 @@ describe('check', () => {
 
     assertFails(/missing\.md target does not exist/);
     assertFails(/no heading matches #no-such-part/);
+  });
+
+  it('rejects an old `.agents/` path in a canonical file', () => {
+    const file = 'checklists/tests.md';
+    write(file, `${read(file)}\n- Keep \`.agents/checklists/\` in sync.\n`);
+
+    assertFails(/checklists\/tests\.md:\d+: still points at `\.agents`/);
+  });
+
+  it('allows `~/.agents/skills` and a fenced example in a canonical file', () => {
+    const file = 'checklists/tests.md';
+    write(
+      file,
+      `${read(file)}\nCodex reads \`~/.agents/skills/<name>\`.\n\n\`\`\`sh\nls .agents/\n\`\`\`\n`,
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
   });
 
   it('rejects a missing AGENTS.md', () => {

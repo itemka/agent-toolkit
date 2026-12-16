@@ -8,6 +8,8 @@
 // 4. Every relative Markdown link resolves, templates included.
 // 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
+// 7. Canonical files hold no `.agents/` path left over from the project they
+//    came from.
 //
 // It reads only the files Git tracks (`git ls-files --cached`), from the working
 // tree, so an edit counts before it is committed but an untracked or ignored
@@ -22,7 +24,13 @@ import { fileURLToPath } from 'node:url';
 import { parse as parseToml } from 'smol-toml';
 import { parseDocument } from 'yaml';
 
-import { headingSlugs, isLocalTarget, listLinks, splitTarget } from './lib/markdown-links.mjs';
+import {
+  headingSlugs,
+  isLocalTarget,
+  listLinks,
+  listProseLines,
+  splitTarget,
+} from './lib/markdown-links.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -31,6 +39,10 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const INSTALL_ROOT = '~/.local/share/agent-toolkit/current';
 const INSTALL_REFERENCE = /~\/\.local\/share\/agent-toolkit\/current(?:\/([^\s`'")\]]*))?/g;
 const STALE_POINTER = /\.(?:agents|claude|codex)(?![\w-])/;
+// Canonical files may name a project's `.claude/` or `.codex/` folder, but not
+// `.agents/`, which was the layout of the project the files came from.
+// `~/.agents/skills` is the folder where Codex finds user skills, so it stays.
+const STALE_CANONICAL_PATH = /(?<!~\/)\.agents(?![\w-])/;
 
 const MAX_ADAPTER_LINES = 30;
 const ROLE_PREFIX = 'repo-';
@@ -58,16 +70,6 @@ const READ_ONLY_ROLES = new Set([
   'tests',
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
-
-// Known description differences between a skill or role and its adapters, kept
-// until a content cleanup, so each entry is allowed for now. An entry that
-// stops being a problem must be removed, and the check fails until it is.
-const ALLOWED_DESCRIPTION_DRIFT = new Set([
-  // Wrapper says `/improve-token-usage`, the canonical skill says `improve-token-usage`.
-  'skill:improve-token-usage',
-  // Claude adapter says "agents", Codex adapter says "commands".
-  'role:maintain-agent-docs',
-]);
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -275,7 +277,6 @@ const checkSkillWrappers = (report) => {
     (name) => `skills/${name}: missing Claude wrapper adapters/claude/skills/${name}/SKILL.md`,
   );
 
-  const driftSeen = new Set();
   for (const name of wrappers) {
     const file = `adapters/claude/skills/${name}/SKILL.md`;
     if (!exists(file)) {
@@ -294,27 +295,10 @@ const checkSkillWrappers = (report) => {
     const source = `skills/${name}/SKILL.md`;
     if (exists(source)) {
       const canonical = readFrontmatter(source).fields;
-      const drift = canonical !== undefined && canonical.description !== fields.description;
-      const key = `skill:${name}`;
-      if (ALLOWED_DESCRIPTION_DRIFT.has(key)) {
-        driftSeen.add(key);
-        if (!drift)
-          report(
-            `${file}: description no longer differs from ${source}; remove ${key} from the drift list`,
-          );
-      } else if (drift) {
+      if (canonical !== undefined && canonical.description !== fields.description)
         report(`${file}: \`description\` must equal the one in ${source}`);
-      }
     }
     checkAdapterText(report, file, { instructions: body, source, text: read(file) });
-  }
-  reportStaleDrift(report, 'skill:', driftSeen);
-};
-
-const reportStaleDrift = (report, prefix, seen) => {
-  for (const key of ALLOWED_DESCRIPTION_DRIFT) {
-    if (key.startsWith(prefix) && !seen.has(key))
-      report(`drift list entry ${key} matches nothing; remove it`);
   }
 };
 
@@ -407,26 +391,15 @@ const checkRoles = (report) => {
       report(`read-only list names ${role}, which is not a role in agents/`);
   }
 
-  const driftSeen = new Set();
   for (const role of roles) {
     const claudeDescription = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
     const codexDescription = codex.includes(role) ? checkCodexRole(report, role) : undefined;
     if (claudeDescription === undefined || codexDescription === undefined) continue;
-
-    const drift = claudeDescription !== codexDescription;
-    const key = `role:${role}`;
-    const file = `adapters/codex/agents/${role}.toml`;
-    if (ALLOWED_DESCRIPTION_DRIFT.has(key)) {
-      driftSeen.add(key);
-      if (!drift)
-        report(
-          `${file}: description no longer differs from the Claude adapter; remove ${key} from the drift list`,
-        );
-    } else if (drift) {
-      report(`${file}: \`description\` must equal the one in adapters/claude/agents/${role}.md`);
-    }
+    if (claudeDescription !== codexDescription)
+      report(
+        `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
+      );
   }
-  reportStaleDrift(report, 'role:', driftSeen);
 };
 
 const linkProblem = (file, target) => {
@@ -459,6 +432,25 @@ const checkAgentsMd = (report) => {
     report('AGENTS.md is missing; the installer links it as the always-on rules');
 };
 
+// The adapters have their own, stricter rule in checkAdapterText. Fenced
+// examples are skipped; code spans are not, because a leftover path is most
+// often written as one.
+const checkCanonicalPaths = (report) => {
+  const files = [
+    ...['skills', 'agents', 'checklists'].flatMap((directory) => walk(directory)),
+    'AGENTS.md',
+  ].filter((file) => file.endsWith('.md') && trackedSet.has(file));
+  for (const file of files) {
+    for (const { line, text } of listProseLines(read(file))) {
+      const stale = STALE_CANONICAL_PATH.exec(text);
+      if (stale !== null)
+        report(
+          `${file}:${line}: still points at \`${stale[0]}\`, which is not part of the toolkit`,
+        );
+    }
+  }
+};
+
 const checkReadme = (report) => {
   if (!exists('README.md')) {
     report('README.md is missing');
@@ -482,6 +474,7 @@ const CHECKS = [
   ['relative links', checkLinks],
   ['AGENTS.md', checkAgentsMd],
   ['README', checkReadme],
+  ['old paths in canonical files', checkCanonicalPaths],
 ];
 
 // A file Git does not track yet is not checked. Say so, because a new skill that

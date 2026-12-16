@@ -1,6 +1,6 @@
-// Inline Markdown link helpers shared by the AGENTS.md build and the check.
-// Fenced code blocks and inline code spans are skipped, so example links in
-// documentation are neither rewritten nor resolved.
+// Inline Markdown link helpers for the check. Fenced code blocks and inline
+// code spans are skipped, so example links in documentation are neither
+// rewritten nor resolved.
 
 const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
 const INLINE_CODE_PATTERN = /(`+).+?\1/g;
@@ -45,6 +45,17 @@ export const mapLinks = (markdown, transform) =>
     }
     return result + line.slice(consumed);
   });
+
+// Every line outside a fenced code block, with its line number. Inline code
+// spans stay in the text.
+export const listProseLines = (markdown) => {
+  const lines = [];
+  mapProseLines(markdown, (text, line) => {
+    lines.push({ line, text });
+    return text;
+  });
+  return lines;
+};
 
 export const listLinks = (markdown) => {
   const links = [];
