@@ -47,12 +47,12 @@ In this toolkit:
 - `skills/<name>/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
 - `agents/` holds thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.
 - `checklists/` holds compact, scannable verification criteria. Checklists list checks, not procedures.
-- `AGENTS.md` holds the always-on rules. Every agent loads it on every session, so keep wording tight.
+- `AGENTS.md` holds the always-on rules. Once it is installed or imported, it loads in every session, so keep wording tight.
 - `adapters/claude/` and `adapters/codex/` are thin pointers to the files above. They never copy skill bodies.
 
 In a project that uses the toolkit:
 
-- `AGENTS.md` and `CLAUDE.md` are thin entry points; they hold project facts and links, not workflows. When a project has both, `CLAUDE.md` imports `AGENTS.md` (`@AGENTS.md`), because by default Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md`.
+- `AGENTS.md` and `CLAUDE.md` are thin entry points; they hold project facts and links, not workflows. When a project has both, `CLAUDE.md` imports `AGENTS.md` (`@AGENTS.md`, or `@../AGENTS.md` from `.claude/CLAUDE.md`, because imports resolve from the importing file), since by default Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md` or `CLAUDE.local.md`.
 - Project-only skills and roles live in the tool folders (`.claude/`, `.codex/`, `.cursor/`, `.github/`); Codex reads project skills from `.agents/skills/`. Never copy a toolkit skill into a project, and never give a project skill or role a toolkit name, because one can shadow the other or make the choice ambiguous.
 - Path-scoped rules (`.claude/rules/` with `paths` frontmatter) stay short and hold product behavior only.
 - Hook scripts and their operational notes belong to the project. Design guidance lives in skills, not in hooks.
@@ -102,7 +102,7 @@ Run this when the change touches AI-agent guidance (`AGENTS.md`, `CLAUDE.md`, `.
    - Know what a tool-native frontmatter field does before adding it to an adapter, because the same-sounding field differs by surface. On a **skill**, `allowed-tools` pre-approves tools so they run without a permission prompt; it grants rather than restricts, and `disallowed-tools` is the restricting field. On a **subagent**, `tools` is the opposite: an allowlist that replaces the inherited set, with `disallowedTools` applied before it. Confusing the two either leaves a reviewer agent able to write or silently strips tools it needs.
 10. Preserve discovery contracts:
     - Codex and Claude both discover skills by directory location; keep the canonical skill folder and its Claude wrapper (if any) aligned when adding or renaming a skill.
-    - In Claude Code, skill descriptions are loaded before full bodies and may be shortened in large skill sets, so keep the first sentence specific.
+    - In Claude Code, skill descriptions are loaded before full bodies. Each one is cut at a length cap, and in a large skill set whole descriptions are dropped, least-used skills first, so keep the first sentence specific and the name descriptive.
     - Codex CLI 0.176.0 and later lists only skill names and locations by default and picks a skill when its name matches the task, so give each skill a name that says what it does.
     - In Claude Code, a skill's `name` field sets its slash command, and the directory name also invokes it.
     - A skill is a directory whose entrypoint is `SKILL.md`. A flat `.md` file dropped into a skills directory registers nothing. Flat-file commands are the older form of the same surface and a skill wins a name collision with a command, so prefer skills.

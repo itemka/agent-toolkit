@@ -45,6 +45,10 @@ How it stays safe:
   Codex to read that file, because Codex has no import syntax. Codex reads
   `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
   empty, so the link has no effect while an override file is there.
+- The Claude skill wrappers do not read any `AGENTS.md` themselves. Claude Code gets the toolkit
+  rules through `~/.claude/CLAUDE.md`, so add the import line above if that file had content. A
+  project that has both `CLAUDE.md` and `AGENTS.md` needs `@AGENTS.md` in its `CLAUDE.md`, because
+  Claude Code then reads only `CLAUDE.md`.
 - Every link and copy it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line
   per entry with the tool, the path, and either the link's target or the copy's checksum, separated
   by tabs.
