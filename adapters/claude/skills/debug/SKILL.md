@@ -10,8 +10,5 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/debu
 
 When this skill is selected:
 
-1. Read `AGENTS.md`.
-2. Read `~/.local/share/agent-toolkit/current/README.md` and `~/.local/share/agent-toolkit/current/AGENTS.md`.
-3. Read `~/.local/share/agent-toolkit/current/skills/debug/SKILL.md`.
-4. Follow the `~/.local/share/agent-toolkit/current` skill as the source of truth.
-5. Prefer focused reproduction before broad changes.
+1. Read and follow `~/.local/share/agent-toolkit/current/skills/debug/SKILL.md`. It is the source of truth. If the file cannot be read, report the missing access.
+2. Prefer focused reproduction before broad changes.

@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-07-22'
+  last-reviewed: '2026-12-16'
 ---
 
 # Code Review
@@ -24,7 +24,7 @@ Review code changes and report actionable, evidence-grounded findings before mer
 
 - Current git diff or target files.
 - Related tests, docs, and contracts.
-- Relevant checklists from `.agents/checklists/`.
+- Relevant checklists: [code-review](../../checklists/code-review.md), [backend-api](../../checklists/backend-api.md), [security-review](../../checklists/security-review.md), [tests](../../checklists/tests.md), [documentation](../../checklists/documentation.md), and [pr-readiness](../../checklists/pr-readiness.md).
 - Review scope: current diff, staged diff, last commit, branch range, PR, or explicit files.
 - Scope or non-goals, if parts of the diff should stay out of review.
 - Review focus areas such as correctness, security, API contracts, data migration, typing, tests, or frontend UX.

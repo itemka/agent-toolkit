@@ -1,18 +1,18 @@
 ---
 name: maintain-agent-docs
-description: Maintains AI-agent documentation and adapters for .agents/, AGENTS.md, CLAUDE.md, .claude/, .codex/, .cursor/, and .github/. Use when creating, updating, auditing, or freshness-checking skills, agents, rules, hooks, MCP notes, prompts, checklists, or tool adapters.
+description: Use to create, update or audit AI-agent instructions, skills, roles, checklists, hooks, MCP guidance and tool adapters. Check structure, links and current official guidance.
 metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-15'
+  last-reviewed: '2026-12-16'
 ---
 
 # Maintain Agent Docs
 
 ## Purpose
 
-Keep AI-agent guidance accurate, lean, current, and structurally sound across shared `.agents/` sources and tool-specific adapters.
+Keep AI-agent guidance accurate, lean, current, and structurally sound across canonical sources and tool-specific adapters.
 
 ## When To Use
 
@@ -28,7 +28,7 @@ Keep AI-agent guidance accurate, lean, current, and structurally sound across sh
 ## Inputs
 
 - Current diff or implemented change, if any.
-- Relevant `.agents/`, `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.cursor/`, and `.github/` files.
+- Relevant skills, role specs, checklists, and `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.cursor/`, and `.github/` files.
 - Current official docs for AI tools, CLIs, skill specs, subagents, hooks, MCP, or adapters being referenced.
 - Recent official changelogs, release notes, and dated best-practice pages when the guidance may be stale.
 
@@ -42,20 +42,26 @@ Keep AI-agent guidance accurate, lean, current, and structurally sound across sh
 
 Single source of truth for the AI-agent docs structure. Other files should reference this section instead of restating it.
 
-- `.agents/skills/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
-- `.agents/agents/` are thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.
-- `.agents/checklists/` are compact, scannable verification criteria. Checklists list checks, not procedures.
-- `.agents/rules/` are short because every agent loads them on every session. Keep wording tight.
-- `.agents/hooks/` holds concrete reusable hook scripts and hook operational notes. Design guidance lives in skills, not in hooks.
-- `.claude/`, `.codex/`, `.cursor/`, and `.github/` adapters are thin pointers into `.agents/`. They never copy skill bodies.
+In this toolkit:
+
+- `skills/<name>/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
+- `agents/` holds thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.
+- `checklists/` holds compact, scannable verification criteria. Checklists list checks, not procedures.
+- `AGENTS.md` holds the always-on rules. Once it is installed or imported, it loads in every session, so keep wording tight.
+- `adapters/claude/` and `adapters/codex/` are thin pointers to the files above. They never copy skill bodies.
+
+In a project that uses the toolkit:
+
+- `AGENTS.md` and `CLAUDE.md` are thin entry points; they hold project facts and links, not workflows. When a project has both, `CLAUDE.md` imports `AGENTS.md` (`@AGENTS.md`, or `@../AGENTS.md` from `.claude/CLAUDE.md`, because imports resolve from the importing file), since by default Claude Code reads `AGENTS.md` only when there is no `CLAUDE.md` or `CLAUDE.local.md`.
+- Project-only skills and roles live in the tool folders (`.claude/`, `.codex/`, `.cursor/`, `.github/`); Codex reads project skills from `.agents/skills/`. Never copy a toolkit skill into a project, and never give a project skill or role a toolkit name, because one can shadow the other or make the choice ambiguous.
 - Path-scoped rules (`.claude/rules/` with `paths` frontmatter) stay short and hold product behavior only.
-- `AGENTS.md` and `CLAUDE.md` are thin entry points; they import or link `.agents/` and do not contain workflows.
+- Hook scripts and their operational notes belong to the project. Design guidance lives in skills, not in hooks.
 
 ## Instruction Surface Selection
 
 Choose the surface from what the instruction has to do, before deciding which folder the file goes in.
 
-- **Applies to every session and every task** → entry-point instructions (`AGENTS.md`, `CLAUDE.md`) and `.agents/rules/`. Keep them short, because they load whether or not they apply.
+- **Applies to every session and every task** → entry-point instructions (`AGENTS.md`, `CLAUDE.md`). Keep them short, because they load whether or not they apply.
 - **Applies to a file type or area wherever it lives** → a path-scoped rule in the tool's rules directory. Conditional loading is the point; splitting an entry-point file into imports does not reduce context, because imports are inlined eagerly when the file loads. A rule that declares no `paths` is an always-on surface wearing a rule's clothing.
 - **A multi-step procedure run on demand** → a skill.
 - **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files concatenate rather than override, so a project file does not reliably win over a user file and two contradictory instructions have no guaranteed winner. Remove the conflict instead of relying on load order.
@@ -77,7 +83,7 @@ Use this rule when the change touches AI tools, CLIs, framework versions, cloud 
 
 ## Structural Review
 
-Run this when the change touches AI-agent guidance (`.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, related context files, or any skill/agent/checklist/rule/hook).
+Run this when the change touches AI-agent guidance (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.codex/`, `.cursor/`, `.github/`, related context files, or any skill, role spec, checklist, rule, hook, or adapter).
 
 1. Inspect the in-scope files plus their neighbors.
 2. Run the `Freshness Window` above before editing.
@@ -86,7 +92,7 @@ Run this when the change touches AI-agent guidance (`.agents/`, `.claude/`, `.co
 5. Look for duplicated guidance across skills, agents, checklists, rules, hooks, and tool adapters. Move durable content into the matching skill; leave other surfaces as thin pointers.
 6. Look for stale links, stale references to removed or renamed folders/skills, broken relative paths, and dead anchors.
 7. Look for overgrown files: rules longer than they need to be, role specs restating procedures, checklists that explain instead of check, or tool adapters copying skill bodies. Trim them.
-8. Apply cross-tool updates to `.agents/` first; update tool adapters as thin pointers afterward.
+8. Apply cross-tool changes to the canonical file first, then to the adapters.
 9. Preserve frontmatter contracts:
    - Portable skill `name` matches the folder name.
    - `name` is lowercase, hyphenated, 64 characters or fewer, and contains no XML tags.
@@ -95,9 +101,10 @@ Run this when the change touches AI-agent guidance (`.agents/`, `.claude/`, `.co
    - The portable `metadata` block carries `created`, `status`, `portability`, and `last-reviewed` as quoted ISO dates or values. Keep all four keys and bump `last-reviewed` whenever a skill is reviewed or materially changed.
    - Know what a tool-native frontmatter field does before adding it to an adapter, because the same-sounding field differs by surface. On a **skill**, `allowed-tools` pre-approves tools so they run without a permission prompt; it grants rather than restricts, and `disallowed-tools` is the restricting field. On a **subagent**, `tools` is the opposite: an allowlist that replaces the inherited set, with `disallowedTools` applied before it. Confusing the two either leaves a reviewer agent able to write or silently strips tools it needs.
 10. Preserve discovery contracts:
-    - Codex and Claude both discover skills by directory location; keep `.agents/skills/<name>/` and `.claude/skills/<name>/` aligned when adding or renaming a portable skill.
-    - Skill descriptions are loaded before full bodies and may be shortened in large skill sets, so keep the first sentence specific.
-    - Claude slash-skill command names come from adapter directories, not from portable frontmatter alone.
+    - Codex and Claude both discover skills by directory location; keep the canonical skill folder and its Claude wrapper (if any) aligned when adding or renaming a skill.
+    - In Claude Code, skill descriptions are loaded before full bodies. Each one is cut at a length cap, and in a large skill set whole descriptions are dropped, least-used skills first, so keep the first sentence specific and the name descriptive.
+    - Codex CLI 0.176.0 and later lists only skill names and locations by default and picks a skill when its name matches the task, so give each skill a name that says what it does.
+    - In Claude Code, a skill's `name` field sets its slash command, and the directory name also invokes it.
     - A skill is a directory whose entrypoint is `SKILL.md`. A flat `.md` file dropped into a skills directory registers nothing. Flat-file commands are the older form of the same surface and a skill wins a name collision with a command, so prefer skills.
     - A subagent file whose opening `---` is not the first line, or that has no `name`, is skipped as documentation and never reported; a malformed `name` or a missing `description` reaches only the debug log. Because every one of these fails silently at runtime, a check should assert them: the toolkit's `npm run check` does for toolkit adapters, and a project can use its own adapter check if it has one. Run it after editing `.claude/agents/`, and do not rely on noticing the agent is missing.
 11. Keep `SKILL.md` bodies concise. Move large references, examples, or templates into supporting files when a skill grows too large.
@@ -127,7 +134,8 @@ and its case format is deliberately not interchangeable with `evals/evals.json`.
 
 - Do not copy large official-doc examples into repo guidance; summarize and link.
 - Do not present old community posts as current best practice unless clearly secondary.
-- Do not duplicate shared `.agents/` guidance in tool-specific adapters.
+- Do not duplicate shared canonical guidance in tool-specific adapters.
+- Change toolkit files only in a session opened in a clone of the toolkit, on a branch. Never edit through `~/.local/share/agent-toolkit/current/` from another project; report the change instead.
 - Do not keep README-only folders when their useful content belongs in a skill.
 - Do not silently restructure AI-agent folders. Surface the trade-off first.
 - Do not encode time-sensitive vendor claims as permanent repo rules unless the guidance says how to refresh them.

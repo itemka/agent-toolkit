@@ -10,8 +10,5 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/desi
 
 When this skill is selected:
 
-1. Read `AGENTS.md`.
-2. Read `~/.local/share/agent-toolkit/current/README.md` and `~/.local/share/agent-toolkit/current/AGENTS.md`.
-3. Read `~/.local/share/agent-toolkit/current/skills/designing-hooks/SKILL.md`.
-4. Follow the `~/.local/share/agent-toolkit/current` skill as the source of truth.
-5. Do not create hook scripts or settings unless explicitly requested.
+1. Read and follow `~/.local/share/agent-toolkit/current/skills/designing-hooks/SKILL.md`. It is the source of truth. If the file cannot be read, report the missing access.
+2. Do not create hook scripts or settings unless explicitly requested.

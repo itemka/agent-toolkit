@@ -1,12 +1,25 @@
-// Inline Markdown link helpers shared by the AGENTS.md build and the check.
-// Fenced code blocks and inline code spans are skipped, so example links in
-// documentation are neither rewritten nor resolved.
+// Inline Markdown link helpers for the check. Fenced code blocks and inline
+// code spans are skipped, so example links in documentation are neither
+// rewritten nor resolved.
 
-const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})/;
+// A fence line: indentation, blockquote markers (`>`) and list markers (`-`,
+// `*`, `+`, `1.`, `1)`) may come first, so a fenced example can sit inside a
+// list item or a quote. Then three or more backticks or tildes.
+const FENCE_PATTERN = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(`{3,}|~{3,})(.*)$/;
 const INLINE_CODE_PATTERN = /(`+).+?\1/g;
 const LINK_PATTERN = /\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 const HEADING_PATTERN = /^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/;
 const SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:/i;
+
+// The fence marker on a line and the text after it, or null. The info
+// string of a backtick fence holds no backtick, so "```x``` y" is inline code.
+const fenceOf = (line) => {
+  const match = FENCE_PATTERN.exec(line);
+  if (match === null) return null;
+  const [, marker, rest] = match;
+  if (marker[0] === '`' && rest.includes('`')) return null;
+  return { marker, rest };
+};
 
 // Calls transform(line, lineNumber) for every line outside a fenced code block
 // and keeps fence lines and fenced content as they are.
@@ -15,15 +28,18 @@ const mapProseLines = (markdown, transform) => {
   return markdown
     .split('\n')
     .map((line, index) => {
-      const marker = FENCE_PATTERN.exec(line)?.[1];
+      const found = fenceOf(line);
       if (fence !== null) {
         const closes =
-          marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length;
-        if (closes && line.trim() === marker) fence = null;
+          found !== null &&
+          found.marker[0] === fence[0] &&
+          found.marker.length >= fence.length &&
+          found.rest.trim() === '';
+        if (closes) fence = null;
         return line;
       }
-      if (marker !== undefined) {
-        fence = marker;
+      if (found !== null) {
+        fence = found.marker;
         return line;
       }
       return transform(line, index + 1);
@@ -45,6 +61,17 @@ export const mapLinks = (markdown, transform) =>
     }
     return result + line.slice(consumed);
   });
+
+// Every line outside a fenced code block, with its line number. Inline code
+// spans stay in the text.
+export const listProseLines = (markdown) => {
+  const lines = [];
+  mapProseLines(markdown, (text, line) => {
+    lines.push({ line, text });
+    return text;
+  });
+  return lines;
+};
 
 export const listLinks = (markdown) => {
   const links = [];

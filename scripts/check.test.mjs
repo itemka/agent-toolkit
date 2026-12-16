@@ -53,6 +53,9 @@ const gitFreeEnvironment = (extra = {}) => {
   };
 };
 
+// One Markdown list item that mentions a path, for the old-path test.
+const pathBullet = (text) => `- See ${text}`;
+
 const git = (cwd, ...args) => {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: gitFreeEnvironment() });
   assert.equal(result.status, 0, result.stderr);
@@ -141,19 +144,19 @@ describe('check', () => {
 
   it('rejects a wrapper description that differs from its skill', () => {
     edit(
-      'adapters/claude/skills/branch-naming/SKILL.md',
-      'description: Branch name format',
-      'description: Changed branch name format',
+      'adapters/claude/skills/improve-token-usage/SKILL.md',
+      'description: Investigate AI-session',
+      'description: Investigate the AI-session',
     );
 
-    assertFails(/`description` must equal the one in skills\/branch-naming\/SKILL\.md/);
+    assertFails(/`description` must equal the one in skills\/improve-token-usage\/SKILL\.md/);
   });
 
   it('rejects a wrapper that points at an old repository path', () => {
     edit(
       'adapters/claude/skills/branch-naming/SKILL.md',
-      '1. Read `AGENTS.md`.',
-      '1. Read `.agents/README.md`.',
+      '1. Read and follow',
+      '1. Read `.agents/README.md`, then read and follow',
     );
 
     assertFails(/still points at `\.agents`/);
@@ -172,6 +175,18 @@ describe('check', () => {
     assertFails(/read-only role must list `Edit` in `disallowedTools`/);
   });
 
+  it('rejects a Codex role description that differs from the Claude adapter', () => {
+    edit(
+      'adapters/codex/agents/maintain-agent-docs.toml',
+      'description = "Use to maintain AI-agent docs:',
+      'description = "Use to maintain AI-agent docs and commands:',
+    );
+
+    assertFails(
+      /adapters\/codex\/agents\/maintain-agent-docs\.toml: `description` must equal the one in adapters\/claude\/agents\/maintain-agent-docs\.md/,
+    );
+  });
+
   it('rejects a read-only Codex role without a read-only sandbox', () => {
     edit(
       'adapters/codex/agents/plan.toml',
@@ -188,6 +203,58 @@ describe('check', () => {
 
     assertFails(/missing\.md target does not exist/);
     assertFails(/no heading matches #no-such-part/);
+  });
+
+  it('rejects old `.agents/` paths in a canonical file, but not `.agents/skills`', () => {
+    const file = 'checklists/tests.md';
+    const rejected = [
+      '`.agents/checklists/`',
+      '`~/.agents/agents/x.md`',
+      '`.agents/skills.md`',
+      '`.agents/skills.old/plan.md`',
+      '`.agents/skills+old/checks.md`',
+      '`.agents/skills/../checklists/tests.md`',
+      'the .agents folder.',
+      '(.agents/README.md)',
+    ];
+    const allowed = [
+      '`.agents/skills/<name>`',
+      '`~/.agents/skills/<name>`',
+      '`.agents/skills/plan/SKILL.md`',
+      'the `.agents/skills` folder.',
+      'the folder .agents/skills.',
+      '`config.agents`',
+      '`team.agents/plan.md`',
+      '`.agents.json`',
+    ];
+    // Fenced examples are skipped, also in a list item or a quote, and the
+    // check goes on with the lines after them.
+    const text = [
+      read(file),
+      '- ```sh',
+      '  ls .agents/',
+      '  ```',
+      '> ```sh',
+      '> ls .agents/',
+      '> ```',
+      ...[...rejected, ...allowed].map((entry) => pathBullet(entry)),
+      '',
+      '```sh',
+      'ls .agents/',
+      '```',
+      '',
+    ].join('\n');
+    write(file, text);
+
+    const result = runCheck();
+
+    assert.equal(result.status, 1, result.stdout);
+    const reported = [
+      ...result.stderr.matchAll(/checklists\/tests\.md:(\d+): still points at `\.agents/g),
+    ].map((match) => Number(match[1]));
+    const lines = text.split('\n');
+    const expected = rejected.map((entry) => lines.indexOf(pathBullet(entry)) + 1);
+    assert.deepEqual(reported, expected, result.stderr);
   });
 
   it('rejects a missing AGENTS.md', () => {
