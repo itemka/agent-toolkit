@@ -50,8 +50,8 @@ for what goes where. The full version is the AI-Agent Docs Layout section of the
 - **Roles are thin.** A role spec says what the role is for, when to load it, what it pairs with,
   and where its limits are. It links to skills and does not repeat their steps.
 - **Checklists list checks.** They hold short criteria that are easy to scan, not procedures.
-- **`AGENTS.md` stays short.** It loads in every session once it is installed, so every rule in it
-  must hold in any repository.
+- **`AGENTS.md` stays short.** It normally loads in every session once it is installed or imported,
+  so every rule in it must hold in any repository.
 - **Adapters only point.** An adapter names its source file and never copies a skill body. A role
   adapter also keeps one line with the role's core rule.
 - **Names start with `kit-`.** Every skill and role has the prefix, and a project skill or role
@@ -65,8 +65,9 @@ To change the toolkit:
    `~/.local/share/agent-toolkit/current/` from another project.
 2. Bump `last-reviewed` in the metadata of every skill you change.
 3. Run `npm run check`, `npm test`, `npm run lint`, and `npm run format:check`. See Commands below.
-4. Run `./install.sh` again after you add, remove, or rename a skill or role, or change a file in
-   `adapters/codex/agents/`. See Update or remove below.
+4. After you add, remove, or rename a skill or role, or change a file in `adapters/codex/agents/`,
+   run `./install.sh` again with the same `--tool` option you used before. See Update or remove
+   below.
 
 ## Install
 
@@ -127,12 +128,15 @@ How it stays safe:
 
 ### Let Claude Code read the toolkit
 
-Claude Code asks before it reads files outside its working directories, which are the folder you
-start it in and any folder you add. The skills and roles read their source files from the toolkit
-folder, so in another project they trigger this question. To allow it once for all projects, add two
-rules to `permissions.allow` in `~/.claude/settings.json`: one for the install location and one for
-your clone. You need both, because the install location is a link to your clone, and Claude Code
-allows a read through a link only when both the link path and the real path match a rule.
+Whether Claude Code asks before it reads files outside its working directories, which are the
+folder you start it in and any folder you add, depends on its permission mode. The default mode
+asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking,
+unless `permissions.blockReadsOutsideWorkingDirectories` is `true`. The skills and roles read their
+source files from the toolkit folder, so in another project they run into this. To pre-approve those
+reads for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
+the install location and one for your clone. You need both, because the install location is a link
+to your clone, and Claude Code allows a read through a link only when both the link path and the
+real path match a rule.
 
 ```json
 {
@@ -150,8 +154,9 @@ the folder where you cloned agent-toolkit. Start it with `~/` when that folder i
 folder. For a folder anywhere else, start the absolute path with two slashes, for example
 `//opt/agent-toolkit`, because a path with one leading `/` points inside `~/.claude/`.
 
-The installer never reads or changes settings, so you add the rules yourself. Without the rules,
-Claude Code asks first. If the read is refused, the skill or role reports the missing access.
+The rules are optional, and the installer never reads or changes settings, so you add them
+yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role reports
+the missing access.
 
 ### Update or remove
 
@@ -167,8 +172,8 @@ The installer never changes settings or instructions, so update those yourself.
 
 ```sh
 git pull
-./install.sh --dry-run   # optional: see what would be added, replaced, or removed
-./install.sh             # reinstall; add the same --tool option as before, if you used one
+./install.sh --dry-run   # optional: see what would change (add your --tool option)
+./install.sh             # reinstall (add your --tool option)
 ./install.sh --uninstall # remove everything the installer made
 ```
 
