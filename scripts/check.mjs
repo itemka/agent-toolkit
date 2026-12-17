@@ -159,12 +159,18 @@ const read = (relativePath) => {
   return readFileSync(path.join(ROOT, relativePath), 'utf8');
 };
 
+// One spelling for every path to the same entry: `a/./b`, `a/x/../b` and `a/b/`
+// all become `a/b`, and an empty path becomes `.`.
+const normalizePath = (relativePath) => {
+  // normalize leaves at most one trailing slash.
+  const cleaned = path.posix.normalize(relativePath);
+  return cleaned.length > 1 && cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+};
+
 // True for a tracked file, a folder that holds one, and the root. A path that
 // leaves the repository, or that only an untracked file would satisfy, is false.
 const exists = (relativePath) => {
-  // normalize leaves at most one trailing slash.
-  const cleaned = path.posix.normalize(relativePath);
-  const normalized = cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+  const normalized = normalizePath(relativePath);
   return normalized === '.' || trackedSet.has(normalized) || trackedDirectories.has(normalized);
 };
 
@@ -228,9 +234,12 @@ const splitList = (value) =>
         .filter(Boolean)
     : [];
 
-// The toolkit paths that adapter instructions name under the install location.
+// The toolkit paths that adapter instructions name under the install location,
+// normalized, so two spellings of one path count as the same file.
 const installReferences = (instructions) => [
-  ...new Set([...instructions.matchAll(INSTALL_REFERENCE)].map((match) => match[1] ?? '')),
+  ...new Set(
+    [...instructions.matchAll(INSTALL_REFERENCE)].map((match) => normalizePath(match[1] ?? '')),
+  ),
 ];
 
 // Shared by every adapter: thin, pointing at an existing toolkit file, and free

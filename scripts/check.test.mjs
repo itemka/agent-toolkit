@@ -273,6 +273,30 @@ describe('check', () => {
     );
   });
 
+  it('treats two spellings of one toolkit path as the same file', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '`~/.local/share/agent-toolkit/current/checklists/code-review.md`',
+      '`~/.local/share/agent-toolkit/current/./checklists/code-review.md`',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('rejects a Codex role that reads an extra toolkit file through an unusual path', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n' +
+        '4. `~/.local/share/agent-toolkit/current/./checklists/tests.md`: the tests checklist.\n',
+    );
+
+    assertFails(
+      /kit-code-review\.toml: must point at the same toolkit files as adapters\/claude\/agents\/kit-code-review\.md/,
+    );
+  });
+
   it('rejects a broken relative link and a missing heading anchor', () => {
     const file = 'checklists/tests.md';
     write(file, `${read(file)}\n[gone](missing.md) and [part](../AGENTS.md#no-such-part)\n`);
