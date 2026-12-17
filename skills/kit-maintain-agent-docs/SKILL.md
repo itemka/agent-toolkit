@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-16'
+  last-reviewed: '2026-12-17'
 ---
 
 # Maintain Agent Docs
@@ -42,7 +42,7 @@ Keep AI-agent guidance accurate, lean, current, and structurally sound across ca
 
 Single source of truth for the AI-agent docs structure. Other files should reference this section instead of restating it.
 
-In this toolkit:
+In this toolkit (the README section [How this toolkit is built](../../README.md#how-this-toolkit-is-built) is the short version, with the steps for changing it):
 
 - `skills/<name>/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
 - `agents/` holds thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.

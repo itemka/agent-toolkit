@@ -15,7 +15,8 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.
-- `AGENTS.md` holds the always-on rules, which every session loads.
+- `AGENTS.md` holds the always-on rules. A session loads them once the installer has linked the
+  file, or once you import it. See Install below.
 
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
   below.
@@ -37,6 +38,35 @@ depends on the tool:
   Codex session itself read-only, for example with `/permissions`. Codex can then still ask you to
   approve an action outside the sandbox. To rule that out, start it with
   `--sandbox read-only --ask-for-approval never`.
+
+## How this toolkit is built
+
+Read this before you change the toolkit. Layout above lists the folders. These are the short rules
+for what goes where. The full version is the AI-Agent Docs Layout section of the
+[kit-maintain-agent-docs](skills/kit-maintain-agent-docs/SKILL.md#ai-agent-docs-layout) skill.
+
+- **Skills are canonical.** A skill holds a workflow: when to use it, the steps, and the output.
+  Write a new procedure as a skill first.
+- **Roles are thin.** A role spec says what the role is for, when to load it, what it pairs with,
+  and where its limits are. It links to skills and does not repeat their steps.
+- **Checklists list checks.** They hold short criteria that are easy to scan, not procedures.
+- **`AGENTS.md` stays short.** It loads in every session once it is installed, so every rule in it
+  must hold in any repository.
+- **Adapters only point.** An adapter names its source file and never copies a skill body. A role
+  adapter also keeps one line with the role's core rule.
+- **Names start with `kit-`.** Every skill and role has the prefix, and a project skill or role
+  never takes a `kit-` name.
+- **No project facts.** Examples fit any repository. Names, paths, and rules that belong to one
+  project stay in that project.
+
+To change the toolkit:
+
+1. Edit files only in a clone of this repository, on a branch. Never edit them through
+   `~/.local/share/agent-toolkit/current/` from another project.
+2. Bump `last-reviewed` in the metadata of every skill you change.
+3. Run `npm run check`, `npm test`, `npm run lint`, and `npm run format:check`. See Commands below.
+4. Run `./install.sh` again after you add, remove, or rename a skill or role, or change a file in
+   `adapters/codex/agents/`. See Update or remove below.
 
 ## Install
 
