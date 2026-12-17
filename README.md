@@ -125,12 +125,32 @@ How it stays safe:
   or `CODEX_HOME` points anywhere else.
 - It never reads or writes settings, credentials, memory, or MCP configuration.
 
+### Let Claude Code read the toolkit
+
+Claude Code asks before it reads files outside the current project. The skills and roles read their
+source files from the toolkit folder, so in another project they trigger this question. To allow it
+once for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
+the install location and one for your clone. You need both, because the install location is a link
+to your clone, and Claude Code allows a read through a link only when both the link path and the
+real path match a rule.
+
+```json
+"Read(~/.local/share/agent-toolkit/**)",
+"Read(<your clone>/**)"
+```
+
+Replace `<your clone>` with the folder where you cloned agent-toolkit, for example
+`~/code/agent-toolkit`. The installer never reads or changes settings, so you add the rules
+yourself. Without the rules, Claude Code asks first. If the read is refused, the skill or role
+reports the missing access.
+
 ### Update or remove
 
-Pull the change, then run the installer again. Do this after a skill or role is added, removed, or
-renamed, and after you edit or pull a change to a file in `adapters/codex/agents/`, because those
-are copies. The installer adds new entries, replaces changed ones, removes the ones the toolkit no
-longer has, and skips the ones that are already in place.
+Pull the change, then run the installer again with the same `--tool` option you used before, or
+with none if you used none. Do this after a skill or role is added, removed, or renamed, and after
+you edit or pull a change to a file in `adapters/codex/agents/`, because those are copies. The
+installer adds new entries, replaces changed ones, removes the ones the toolkit no longer has, and
+skips the ones that are already in place.
 
 After a skill or role is renamed, anything of yours that names the old one, such as a setting that
 turns a skill off, a permission rule with its path, or a project's instructions, keeps the old name.
@@ -139,7 +159,7 @@ The installer never changes settings or instructions, so update those yourself.
 ```sh
 git pull
 ./install.sh --dry-run   # optional: see what would be added, replaced, or removed
-./install.sh             # reinstall
+./install.sh             # reinstall; add the same --tool option as before, if you used one
 ./install.sh --uninstall # remove everything the installer made
 ```
 
