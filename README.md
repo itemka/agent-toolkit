@@ -10,8 +10,8 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - `checklists/` holds the shared checklists.
 - `adapters/claude/skills/kit-<name>/SKILL.md` is the Claude Code wrapper for each skill.
 - `adapters/claude/agents/kit-<name>.md` and `adapters/codex/agents/kit-<name>.toml` are the role
-  adapters. Read-only roles keep `disallowedTools: Edit, Write` in Claude Code and
-  `sandbox_mode = "read-only"` in Codex.
+  adapters. Each one first reads its role spec, and the skill or checklist the role needs, before
+  it starts the task. See Read-only roles below.
 - Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.
@@ -23,6 +23,20 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 Adapters stay thin. They name their source with a path under
 `~/.local/share/agent-toolkit/current/`, which points at the toolkit folder: the folder where you
 cloned agent-toolkit.
+
+### Read-only roles
+
+Some roles only read and report, for example `kit-code-review` and `kit-debug`. How far that holds
+depends on the tool:
+
+- Claude Code: the adapter sets `disallowedTools: Edit, Write`, so the role has no Edit or Write
+  tool. It keeps Bash, which can still change files, so the adapter tells it not to. Your Claude
+  Code permission rules and hooks also apply to subagents, if you need a harder limit.
+- Codex: read-only is an instruction only. Codex runs a role with the parent session's sandbox and
+  ignores `sandbox_mode` in a role file, so the adapters do not set it. For a harder limit, run the
+  Codex session itself read-only, for example with `/permissions`. Codex can then still ask you to
+  approve an action outside the sandbox. To rule that out, start it with
+  `--sandbox read-only --ask-for-approval never`.
 
 ## Install
 
@@ -51,10 +65,13 @@ How it stays safe:
   Codex to read that file, because Codex has no import syntax. Codex reads
   `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
   empty, so the link has no effect while an override file is there.
-- The Claude skill wrappers do not read any `AGENTS.md` themselves. Claude Code gets the toolkit
-  rules through `~/.claude/CLAUDE.md`, so add the import line above if that file had content. A
-  project that has both `CLAUDE.md` and `AGENTS.md` needs `@AGENTS.md` in its `CLAUDE.md`, because
-  Claude Code then reads only `CLAUDE.md`.
+- The Claude skill wrappers and role adapters do not read any `AGENTS.md` themselves. Claude Code
+  gets the toolkit rules through `~/.claude/CLAUDE.md`, so add the import line above if that file
+  had content. In a project, a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` stops Claude
+  Code from reading the project's `AGENTS.md` by default. Import it from that file, with
+  `@AGENTS.md` in a root `CLAUDE.md` or `CLAUDE.local.md` and `@../AGENTS.md` in
+  `.claude/CLAUDE.md`, because imports resolve from the importing file. Or set Claude Code's
+  Project instructions option to `claude-md-and-agents-md`.
 - Every link and copy it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line
   per entry with the tool, the path, and either the link's target or the copy's checksum, separated
   by tabs.
@@ -155,8 +172,10 @@ files. It verifies:
 - skill frontmatter is YAML with spec-only keys, and each name matches its directory;
 - every skill and role name starts with `kit-`;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
-  right names and descriptions;
-- read-only roles keep their `disallowedTools` and `sandbox_mode`;
+  right names and descriptions, and both adapters of a role point at the same toolkit files;
+- read-only Claude roles keep `disallowedTools: Edit, Write`, read-only Codex roles say they stay
+  read-only, and no Codex role sets `sandbox_mode`, `approval_policy`, `model_provider`, or
+  `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

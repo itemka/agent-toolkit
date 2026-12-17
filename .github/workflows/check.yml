@@ -41,7 +41,10 @@ jobs:
 
   installer-macos:
     name: Installer on macOS
-    runs-on: macos-latest
+    # Intel, not macos-latest: since 2026-12-15 GitHub often gets no arm64 macOS
+    # runner and cancels the job after 15 minutes. The job tests the bash 3.2
+    # and BSD tools that every Mac ships, so the CPU type does not matter here.
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

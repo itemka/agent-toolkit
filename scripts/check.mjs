@@ -5,8 +5,9 @@
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
 //    source under the toolkit install location.
 // 3. Every role starts with `kit-` and has exactly one Claude adapter and one
-//    Codex adapter that point at their source, keep the role's name, and keep
-//    their read-only controls.
+//    Codex adapter that point at their source and keep the role's name. Claude
+//    adapters keep their read-only controls, and Codex adapters set no key that
+//    Codex ignores in a role file.
 // 4. Every relative Markdown link resolves, templates included.
 // 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
@@ -63,18 +64,37 @@ const SPEC_SKILL_KEYS = new Set([
 ]);
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Roles that must stay read-only: no Edit or Write in Claude Code, and a
-// read-only sandbox in Codex. Every other role keeps both write tools.
+// Roles that must stay read-only: no Edit or Write in Claude Code. Every other
+// role keeps both write tools. Codex has no per-role control for this, so its
+// adapters can only ask.
 const READ_ONLY_ROLES = new Set([
   'kit-backend-architect',
   'kit-code-review',
   'kit-debug',
-  'kit-plan',
   'kit-security-reviewer',
   'kit-task-analyst',
   'kit-tests',
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
+
+// Codex has no per-role read-only control, so these sentences in a read-only
+// role's instructions are all that keeps it from writing. The whole text is
+// required, so the sentences themselves cannot be weakened, for example with
+// "unless the user asks". A role can still add more text after them.
+const CODEX_READ_ONLY_TEXT =
+  'Stay read-only: do not edit, create, or delete files, even when the sandbox allows it. ' +
+  'Use shell commands only for inspection and safe validation.';
+
+// Session settings that Codex ignores in a custom agent file: a role runs with the
+// parent session's sandbox, approvals, provider, and MCP servers. Setting one
+// would suggest a control that does not exist.
+// https://developers.openai.com/codex/subagents
+const IGNORED_CODEX_ROLE_KEYS = [
+  'sandbox_mode',
+  'approval_policy',
+  'model_provider',
+  'mcp_servers',
+];
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -138,12 +158,18 @@ const read = (relativePath) => {
   return readFileSync(path.join(ROOT, relativePath), 'utf8');
 };
 
+// One spelling for every path to the same entry: `a/./b`, `a/x/../b` and `a/b/`
+// all become `a/b`, and an empty path becomes `.`.
+const normalizePath = (relativePath) => {
+  // normalize leaves at most one trailing slash.
+  const cleaned = path.posix.normalize(relativePath);
+  return cleaned.length > 1 && cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+};
+
 // True for a tracked file, a folder that holds one, and the root. A path that
 // leaves the repository, or that only an untracked file would satisfy, is false.
 const exists = (relativePath) => {
-  // normalize leaves at most one trailing slash.
-  const cleaned = path.posix.normalize(relativePath);
-  const normalized = cleaned.endsWith('/') ? cleaned.slice(0, -1) : cleaned;
+  const normalized = normalizePath(relativePath);
   return normalized === '.' || trackedSet.has(normalized) || trackedDirectories.has(normalized);
 };
 
@@ -207,6 +233,14 @@ const splitList = (value) =>
         .filter(Boolean)
     : [];
 
+// The toolkit paths that adapter instructions name under the install location,
+// normalized, so two spellings of one path count as the same file.
+const installReferences = (instructions) => [
+  ...new Set(
+    [...instructions.matchAll(INSTALL_REFERENCE)].map((match) => normalizePath(match[1] ?? '')),
+  ),
+];
+
 // Shared by every adapter: thin, pointing at an existing toolkit file, and free
 // of pointers to the old `.agents/`, `.claude/`, or `.codex/` locations. `text`
 // is the whole file; `instructions` is the part a client reads as instructions.
@@ -214,10 +248,10 @@ const checkAdapterText = (report, file, { instructions, source, text }) => {
   const lines = lineCount(text);
   if (lines > MAX_ADAPTER_LINES)
     report(`${file}: ${lines} lines, over the ${MAX_ADAPTER_LINES}-line limit for thin adapters`);
-  const references = [...instructions.matchAll(INSTALL_REFERENCE)].map((match) => match[1] ?? '');
+  const references = installReferences(instructions);
   if (!references.includes(source))
     report(`${file}: must point to its source at ${INSTALL_ROOT}/${source}`);
-  for (const reference of new Set(references)) {
+  for (const reference of references) {
     if (!exists(reference))
       report(`${file}: ${INSTALL_ROOT}/${reference} does not exist in the toolkit`);
   }
@@ -341,7 +375,7 @@ const checkClaudeRole = (report, role) => {
     source: `agents/${role}.md`,
     text: read(file),
   });
-  return fields.description;
+  return { description: fields.description, references: installReferences(body) };
 };
 
 const checkCodexRole = (report, role) => {
@@ -359,18 +393,48 @@ const checkCodexRole = (report, role) => {
   if (!isNonEmptyString(toml.developer_instructions))
     report(`${file}: \`developer_instructions\` must be a non-empty string`);
 
-  if (READ_ONLY_ROLES.has(role)) {
-    if (toml.sandbox_mode !== 'read-only')
-      report(`${file}: read-only role must set \`sandbox_mode = "read-only"\``);
-  } else if (toml.sandbox_mode !== undefined) {
-    report(`${file}: only read-only roles set \`sandbox_mode\``);
+  const instructions = String(toml.developer_instructions ?? '');
+  const saysReadOnly = instructions.replaceAll(/\s+/g, ' ').includes(CODEX_READ_ONLY_TEXT);
+  if (READ_ONLY_ROLES.has(role) && !saysReadOnly)
+    report(`${file}: read-only role must say, word for word: "${CODEX_READ_ONLY_TEXT}"`);
+  if (!READ_ONLY_ROLES.has(role) && saysReadOnly)
+    report(`${file}: only read-only roles say "${CODEX_READ_ONLY_TEXT}"`);
+  for (const key of IGNORED_CODEX_ROLE_KEYS) {
+    if (Object.hasOwn(toml, key))
+      report(
+        `${file}: remove \`${key}\`; Codex ignores it in a role file and uses the parent session's setting`,
+      );
   }
   checkAdapterText(report, file, {
-    instructions: String(toml.developer_instructions ?? ''),
+    instructions,
     source: `agents/${role}.md`,
     text: read(file),
   });
-  return toml.description;
+  return { description: toml.description, references: installReferences(instructions) };
+};
+
+// The toolkit files a role adapter reads, as one sorted line, for comparing two
+// adapters. A folder that an adapter only mentions, such as the install
+// location itself, is left out; checkAdapterText still checks that it exists.
+const listReads = (references) =>
+  references
+    .filter((reference) => trackedSet.has(reference))
+    .toSorted((left, right) => left.localeCompare(right))
+    .join(', ');
+
+// The two adapters of a role must read the same toolkit files and carry the
+// same description, so the role behaves alike in both clients.
+const compareRoleAdapters = (report, role, claudeRole, codexRole) => {
+  const claudeReads = listReads(claudeRole.references);
+  const codexReads = listReads(codexRole.references);
+  if (claudeReads !== codexReads)
+    report(
+      `adapters/codex/agents/${role}.toml: must point at the same toolkit files as adapters/claude/agents/${role}.md (${codexReads} vs ${claudeReads})`,
+    );
+  if (claudeRole.description !== codexRole.description)
+    report(
+      `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
+    );
 };
 
 const checkRoles = (report) => {
@@ -399,13 +463,10 @@ const checkRoles = (report) => {
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
-    const claudeDescription = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
-    const codexDescription = codex.includes(role) ? checkCodexRole(report, role) : undefined;
-    if (claudeDescription === undefined || codexDescription === undefined) continue;
-    if (claudeDescription !== codexDescription)
-      report(
-        `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
-      );
+    const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
+    const codexRole = codex.includes(role) ? checkCodexRole(report, role) : undefined;
+    if (claudeRole !== undefined && codexRole !== undefined)
+      compareRoleAdapters(report, role, claudeRole, codexRole);
   }
 };
 

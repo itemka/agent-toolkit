@@ -49,6 +49,7 @@ In this toolkit:
 - `checklists/` holds compact, scannable verification criteria. Checklists list checks, not procedures.
 - `AGENTS.md` holds the always-on rules. Once it is installed or imported, it loads in every session, so keep wording tight.
 - `adapters/claude/` and `adapters/codex/` are thin pointers to the files above. They never copy skill bodies.
+- A role adapter opens with a hard read of its role spec, plus the skill or checklist the role needs, and keeps one line with the role's core rule, so the role still behaves if it skips a read. A read-only role gets `disallowedTools: Edit, Write` in Claude Code; Codex has no per-role read-only control, so its adapter can only ask.
 
 In a project that uses the toolkit:
 

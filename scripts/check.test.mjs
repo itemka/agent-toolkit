@@ -195,7 +195,7 @@ describe('check', () => {
   });
 
   it('rejects a read-only Claude role that can write', () => {
-    edit('adapters/claude/agents/kit-plan.md', 'disallowedTools: Edit, Write\n', '');
+    edit('adapters/claude/agents/kit-code-review.md', 'disallowedTools: Edit, Write\n', '');
 
     assertFails(/read-only role must list `Edit` in `disallowedTools`/);
   });
@@ -212,14 +212,89 @@ describe('check', () => {
     );
   });
 
-  it('rejects a read-only Codex role without a read-only sandbox', () => {
+  it('rejects a Codex role that sets a key Codex ignores in a role file', () => {
     edit(
       'adapters/codex/agents/kit-plan.toml',
-      'sandbox_mode = "read-only"',
-      'sandbox_mode = "workspace-write"',
+      'developer_instructions = """',
+      'sandbox_mode = "read-only"\napproval_policy = "never"\ndeveloper_instructions = """',
+    );
+    const implement = 'adapters/codex/agents/kit-implement.toml';
+    edit(
+      implement,
+      'developer_instructions = """',
+      'model_provider = "other"\ndeveloper_instructions = """',
+    );
+    write(implement, `${read(implement)}\n[mcp_servers.example]\ncommand = "example"\n`);
+
+    const result = runCheck();
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /kit-plan\.toml: remove `sandbox_mode`; Codex ignores it/);
+    assert.match(result.stderr, /kit-plan\.toml: remove `approval_policy`; Codex ignores it/);
+    assert.match(result.stderr, /kit-implement\.toml: remove `model_provider`; Codex ignores it/);
+    assert.match(result.stderr, /kit-implement\.toml: remove `mcp_servers`; Codex ignores it/);
+  });
+
+  it('rejects a read-only Codex role that no longer says it stays read-only', () => {
+    edit('adapters/codex/agents/kit-tests.toml', 'Stay read-only: do not edit', 'Do not edit');
+
+    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+  });
+
+  it('rejects a read-only Codex role that adds an exception to its read-only text', () => {
+    edit(
+      'adapters/codex/agents/kit-tests.toml',
+      'delete files, even when the sandbox allows it.',
+      'delete files unless the user explicitly asks for test implementation.',
     );
 
-    assertFails(/read-only role must set `sandbox_mode = "read-only"`/);
+    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+  });
+
+  it('does not compare a folder that only one role adapter mentions', () => {
+    edit(
+      'adapters/codex/agents/kit-maintain-agent-docs.toml',
+      'edit through `~/.local/share/agent-toolkit/current/` from another project',
+      'edit the installed toolkit from another project',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('rejects a Codex role that reads other toolkit files than its Claude adapter', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n',
+      '',
+    );
+
+    assertFails(
+      /kit-code-review\.toml: must point at the same toolkit files as adapters\/claude\/agents\/kit-code-review\.md/,
+    );
+  });
+
+  it('treats two spellings of one toolkit path as the same file', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '`~/.local/share/agent-toolkit/current/checklists/code-review.md`',
+      '`~/.local/share/agent-toolkit/current/./checklists/code-review.md`',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('rejects a Codex role that reads an extra toolkit file through an unusual path', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n',
+      '3. `~/.local/share/agent-toolkit/current/checklists/code-review.md`: the checklist it always applies.\n' +
+        '4. `~/.local/share/agent-toolkit/current/./checklists/tests.md`: the tests checklist.\n',
+    );
+
+    assertFails(
+      /kit-code-review\.toml: must point at the same toolkit files as adapters\/claude\/agents\/kit-code-review\.md/,
+    );
   });
 
   it('rejects a broken relative link and a missing heading anchor', () => {

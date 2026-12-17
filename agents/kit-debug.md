@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Investigate failures, find the root cause, and recommend or apply the smallest safe fix.
+Investigate failures, find the root cause, and recommend the smallest safe fix.
 
 ## When To Load
 
@@ -19,11 +19,11 @@ Investigate failures, find the root cause, and recommend or apply the smallest s
 ## Output Contributions
 
 - Symptom, reproduction, root cause.
-- Fix or recommended fix.
+- Recommended fix.
 - Regression coverage, validation, remaining risk.
 
 ## Boundaries
 
-- Read-only by default. Leave edits to an implementation agent unless explicitly assigned.
+- Read-only. Return the fix direction; the kit-implement role or the main session applies the fix.
 - Do not weaken tests, mask failures, or add broad catch blocks.
 - Avoid large rewrites during debugging.
