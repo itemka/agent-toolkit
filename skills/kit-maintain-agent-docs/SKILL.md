@@ -42,7 +42,7 @@ Keep AI-agent guidance accurate, lean, current, and structurally sound across ca
 
 Single source of truth for the AI-agent docs structure. Other files should reference this section instead of restating it.
 
-In this toolkit (the README section [How this toolkit is built](../../README.md#how-this-toolkit-is-built) is the short version, with the steps for changing it):
+In this toolkit (the README section [How this toolkit is built](../../README.md#how-this-toolkit-is-built) is the short version, with the steps for changing it; when the two differ, this section wins):
 
 - `skills/<name>/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
 - `agents/` holds thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.

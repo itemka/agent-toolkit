@@ -16,7 +16,7 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.
 - `AGENTS.md` holds the always-on rules. A session loads them once the installer has linked the
-  file, or once you import it. See Install below.
+  file, or once you add the line the installer prints. See Install below.
 
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
   below.
@@ -127,22 +127,31 @@ How it stays safe:
 
 ### Let Claude Code read the toolkit
 
-Claude Code asks before it reads files outside the current project. The skills and roles read their
-source files from the toolkit folder, so in another project they trigger this question. To allow it
-once for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
-the install location and one for your clone. You need both, because the install location is a link
-to your clone, and Claude Code allows a read through a link only when both the link path and the
-real path match a rule.
+Claude Code asks before it reads files outside its working directories, which are the folder you
+start it in and any folder you add. The skills and roles read their source files from the toolkit
+folder, so in another project they trigger this question. To allow it once for all projects, add two
+rules to `permissions.allow` in `~/.claude/settings.json`: one for the install location and one for
+your clone. You need both, because the install location is a link to your clone, and Claude Code
+allows a read through a link only when both the link path and the real path match a rule.
 
 ```json
-"Read(~/.local/share/agent-toolkit/**)",
-"Read(<your clone>/**)"
+{
+  "permissions": {
+    "allow": [
+      "Read(~/.local/share/agent-toolkit/**)",
+      "Read(~/code/agent-toolkit/**)"
+    ]
+  }
+}
 ```
 
-Replace `<your clone>` with the folder where you cloned agent-toolkit, for example
-`~/code/agent-toolkit`. The installer never reads or changes settings, so you add the rules
-yourself. Without the rules, Claude Code asks first. If the read is refused, the skill or role
-reports the missing access.
+If you already have an `allow` list, add the two lines to it. Replace `~/code/agent-toolkit` with
+the folder where you cloned agent-toolkit. Start it with `~/` when that folder is in your home
+folder. For a folder anywhere else, start the absolute path with two slashes, for example
+`//opt/agent-toolkit`, because a path with one leading `/` points inside `~/.claude/`.
+
+The installer never reads or changes settings, so you add the rules yourself. Without the rules,
+Claude Code asks first. If the read is refused, the skill or role reports the missing access.
 
 ### Update or remove
 
