@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-16'
+  last-reviewed: '2026-12-17'
 ---
 
 # Code Review
@@ -71,7 +71,7 @@ Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of 
 ### Pass 2 — Categorized critique
 
 1. Walk the diff a second time, this time applying [code-review checklist](../../checklists/code-review.md) categories in order: correctness → architecture → typing → errors → tests → security → readability → performance → docs → agent/tooling. Then apply the other checklists read in Pass 1, step 6.
-2. Drop each candidate finding into the [Finding Template](#finding-template). Capture evidence as a literal quote from the diff.
+2. Drop each candidate finding into the [Finding Template](#finding-template). Capture evidence as a literal quote from the diff. If the line holds a secret, do not quote it: give the file, line, and kind of exposure instead.
 3. Order categories so blocking risks (correctness, security, contracts, data) come before style or readability.
 4. When a category does not apply, skip it — do not invent findings to fill it.
 
@@ -80,7 +80,7 @@ Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of 
 Re-read the draft findings against the diff and apply the [self-critique checklist](../../checklists/code-review.md#self-critique-pass). For each finding, confirm:
 
 1. The cited file and line exist in the diff. Drop any finding whose anchor cannot be re-located.
-2. The quoted evidence matches the file contents verbatim. Fix or drop quotes that drift.
+2. The quoted evidence matches the file contents verbatim. Fix or drop quotes that drift. A secret stays described, never quoted.
 3. The claim is provable from the diff or from nearby context explicitly inspected during the review. If it depends on uninspected code, runtime behavior, or assumptions, downgrade to an open question.
 4. The severity matches the [Severity & Confidence](#severity--confidence) table — no cargo-culted "must-fix" labels.
 5. There are no duplicates. Merge findings that share a root cause.
@@ -106,6 +106,8 @@ Use this shape for every concrete finding:
   Recommendation: <smallest concrete change that addresses it>
   Confidence: <confidence symbol + label>
 ```
+
+For a secret, `Evidence` names the kind of exposure, never the value.
 
 Use the emoji/symbols defined in [Severity & Confidence](#severity--confidence), for example: `- 🔴 [must-fix] src/foo.ts:42 — ...` and `Confidence: ● high`.
 
@@ -134,7 +136,7 @@ Run during pass 3 against the draft findings. The list lives only in the [code-r
 ## Anti-Hallucination Guardrails
 
 - Do not invent line numbers. If a number cannot be re-located, drop the finding.
-- Quote real code from the diff. Paraphrase only inside the `Why it matters` line.
+- Quote real code from the diff, but never a secret. Paraphrase only inside the `Why it matters` line.
 - Downgrade unprovable claims to open questions; never report them as must-fix.
 - Do not flag mechanical style that linter or formatter handles.
 - Do not propose unrelated refactors, renames, or dependency changes.

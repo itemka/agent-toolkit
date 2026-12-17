@@ -33,8 +33,10 @@ depends on the tool:
   tool. It keeps Bash, which can still change files, so the adapter tells it not to. Your Claude
   Code permission rules and hooks also apply to subagents, if you need a harder limit.
 - Codex: read-only is an instruction only. Codex runs a role with the parent session's sandbox and
-  ignores `sandbox_mode` in a role file, so the adapters do not set it. For a hard limit, run the
-  Codex session itself read-only, for example with `/permissions`.
+  ignores `sandbox_mode` in a role file, so the adapters do not set it. For a harder limit, run the
+  Codex session itself read-only, for example with `/permissions`. Codex can then still ask you to
+  approve an action outside the sandbox. To rule that out, start it with
+  `--sandbox read-only --ask-for-approval never`.
 
 ## Install
 

@@ -22,6 +22,7 @@ Once you know the touched areas, also read the other checklists that Pass 1 of t
 workflow picks, and add them to that line.
 
 Report findings by severity, each with a file and line reference and quoted evidence.
+Never quote a secret: give its file, line, and kind of exposure instead.
 Do not format, stage, commit, push, deploy, or run destructive commands.
 
 You have no Edit or Write tool. Bash can still change files, so use it only for
