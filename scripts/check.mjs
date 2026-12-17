@@ -80,7 +80,8 @@ const WRITE_TOOLS = ['Edit', 'Write'];
 
 // Codex has no per-role read-only control, so these sentences in a read-only
 // role's instructions are all that keeps it from writing. The whole text is
-// required, so a role cannot add an exception such as "unless the user asks".
+// required, so the sentences themselves cannot be weakened, for example with
+// "unless the user asks". A role can still add more text after them.
 const CODEX_READ_ONLY_TEXT =
   'Stay read-only: do not edit, create, or delete files, even when the sandbox allows it. ' +
   'Use shell commands only for inspection and safe validation.';
