@@ -78,9 +78,12 @@ const READ_ONLY_ROLES = new Set([
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
 
-// Codex has no per-role read-only control, so this sentence in a read-only
-// role's instructions is all that keeps it from writing.
-const CODEX_READ_ONLY_TEXT = 'Stay read-only: do not edit, create, or delete files';
+// Codex has no per-role read-only control, so these sentences in a read-only
+// role's instructions are all that keeps it from writing. The whole text is
+// required, so a role cannot add an exception such as "unless the user asks".
+const CODEX_READ_ONLY_TEXT =
+  'Stay read-only: do not edit, create, or delete files, even when the sandbox allows it. ' +
+  'Use shell commands only for inspection and safe validation.';
 
 // Session settings that Codex ignores in a custom agent file: a role runs with the
 // parent session's sandbox, approvals, provider, and MCP servers. Setting one
@@ -384,7 +387,7 @@ const checkCodexRole = (report, role) => {
   const instructions = String(toml.developer_instructions ?? '');
   const saysReadOnly = instructions.replaceAll(/\s+/g, ' ').includes(CODEX_READ_ONLY_TEXT);
   if (READ_ONLY_ROLES.has(role) && !saysReadOnly)
-    report(`${file}: read-only role must say "${CODEX_READ_ONLY_TEXT}"`);
+    report(`${file}: read-only role must say, word for word: "${CODEX_READ_ONLY_TEXT}"`);
   if (!READ_ONLY_ROLES.has(role) && saysReadOnly)
     report(`${file}: only read-only roles say "${CODEX_READ_ONLY_TEXT}"`);
   for (const key of IGNORED_CODEX_ROLE_KEYS) {
@@ -401,9 +404,14 @@ const checkCodexRole = (report, role) => {
   return { description: toml.description, references: installReferences(instructions) };
 };
 
-// A role adapter's toolkit paths as one sorted line, for comparing two adapters.
+// The toolkit files a role adapter reads, as one sorted line, for comparing two
+// adapters. A folder that an adapter only mentions, such as the install
+// location itself, is left out; checkAdapterText still checks that it exists.
 const listReads = (references) =>
-  references.toSorted((left, right) => left.localeCompare(right)).join(', ');
+  references
+    .filter((reference) => trackedSet.has(reference))
+    .toSorted((left, right) => left.localeCompare(right))
+    .join(', ');
 
 // The two adapters of a role must read the same toolkit files and carry the
 // same description, so the role behaves alike in both clients.

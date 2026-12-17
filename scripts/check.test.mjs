@@ -237,9 +237,28 @@ describe('check', () => {
   it('rejects a read-only Codex role that no longer says it stays read-only', () => {
     edit('adapters/codex/agents/kit-tests.toml', 'Stay read-only: do not edit', 'Do not edit');
 
-    assertFails(
-      /kit-tests\.toml: read-only role must say "Stay read-only: do not edit, create, or delete files"/,
+    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+  });
+
+  it('rejects a read-only Codex role that adds an exception to its read-only text', () => {
+    edit(
+      'adapters/codex/agents/kit-tests.toml',
+      'delete files, even when the sandbox allows it.',
+      'delete files unless the user explicitly asks for test implementation.',
     );
+
+    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+  });
+
+  it('does not compare a folder that only one role adapter mentions', () => {
+    edit(
+      'adapters/codex/agents/kit-maintain-agent-docs.toml',
+      'edit through `~/.local/share/agent-toolkit/current/` from another project',
+      'edit the installed toolkit from another project',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
   });
 
   it('rejects a Codex role that reads other toolkit files than its Claude adapter', () => {

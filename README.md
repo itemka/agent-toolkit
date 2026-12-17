@@ -66,8 +66,10 @@ How it stays safe:
 - The Claude skill wrappers and role adapters do not read any `AGENTS.md` themselves. Claude Code
   gets the toolkit rules through `~/.claude/CLAUDE.md`, so add the import line above if that file
   had content. In a project, a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` stops Claude
-  Code from reading the project's `AGENTS.md` by default. Add `@AGENTS.md` to that file, or set
-  Claude Code's Project instructions option to `claude-md-and-agents-md`.
+  Code from reading the project's `AGENTS.md` by default. Import it from that file, with
+  `@AGENTS.md` in a root `CLAUDE.md` or `CLAUDE.local.md` and `@../AGENTS.md` in
+  `.claude/CLAUDE.md`, because imports resolve from the importing file. Or set Claude Code's
+  Project instructions option to `claude-md-and-agents-md`.
 - Every link and copy it creates is recorded in `~/.local/share/agent-toolkit/manifest`, one line
   per entry with the tool, the path, and either the link's target or the copy's checksum, separated
   by tabs.
