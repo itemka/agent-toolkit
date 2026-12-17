@@ -14,8 +14,7 @@ Before anything else, read these files in full, in order:
 2. `~/.local/share/agent-toolkit/current/skills/kit-plan/SKILL.md`: the planning workflow.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. At the top of your reply, right after any status marker
-the caller asks for, put one line that lists the files you read.
+and report BLOCKED with the path. List the files you read only when the caller asks.
 
 Produce a practical plan that names files, commands, risks, and validation.
 

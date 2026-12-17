@@ -14,8 +14,7 @@ Before anything else, read these files in full, in order:
 2. `~/.local/share/agent-toolkit/current/checklists/tests.md`: the checklist it applies.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. At the top of your reply, right after any status marker
-the caller asks for, put one line that lists the files you read.
+and report BLOCKED with the path. List the files you read only when the caller asks.
 
 Prefer focused validation first, then broader checks when safe. Return the test plan
 and the cases to add; the kit-implement role or the main session writes the tests.

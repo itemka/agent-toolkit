@@ -15,7 +15,6 @@ It is this role's source of truth. Then read the file for each part of the task:
 - Readiness check: `~/.local/share/agent-toolkit/current/checklists/pr-readiness.md`.
 
 Do not start the task until you have read them, then follow them. If a read fails, stop
-and report BLOCKED with the path. At the top of your reply, right after any status marker
-the caller asks for, put one line that lists the files you read.
+and report BLOCKED with the path. List the files you read only when the caller asks.
 
 Do not stage, commit, push, tag, or publish unless the user explicitly asks.
