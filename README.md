@@ -130,13 +130,12 @@ How it stays safe:
 
 Whether Claude Code asks before it reads files outside its working directories, which are the
 folder you start it in and any folder you add, depends on its permission mode. The default mode
-asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking,
-unless `permissions.blockReadsOutsideWorkingDirectories` is `true`. The skills and roles read their
-source files from the toolkit folder, so in another project they run into this. To pre-approve those
-reads for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
-the install location and one for your clone. You need both, because the install location is a link
-to your clone, and Claude Code allows a read through a link only when both the link path and the
-real path match a rule.
+asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking. The
+skills and roles read their source files from the toolkit folder, so in another project they run
+into this. To pre-approve those reads for all projects, add two rules to `permissions.allow` in
+`~/.claude/settings.json`: one for the install location and one for your clone. You need both,
+because the install location is a link to your clone, and Claude Code allows a read through a link
+only when both the link path and the real path match a rule.
 
 ```json
 {
@@ -157,6 +156,11 @@ folder. For a folder anywhere else, start the absolute path with two slashes, fo
 The rules are optional, and the installer never reads or changes settings, so you add them
 yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role reports
 the missing access.
+
+If `permissions.blockReadsOutsideWorkingDirectories` is `true`, no `Read` rule lets these reads
+through, in any mode. Add the two folders to `permissions.additionalDirectories` in your user
+settings instead. That also makes them working directories, so edits there follow your permission
+mode.
 
 ### Update or remove
 
