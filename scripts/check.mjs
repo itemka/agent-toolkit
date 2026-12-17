@@ -401,6 +401,25 @@ const checkCodexRole = (report, role) => {
   return { description: toml.description, references: installReferences(instructions) };
 };
 
+// A role adapter's toolkit paths as one sorted line, for comparing two adapters.
+const listReads = (references) =>
+  references.toSorted((left, right) => left.localeCompare(right)).join(', ');
+
+// The two adapters of a role must read the same toolkit files and carry the
+// same description, so the role behaves alike in both clients.
+const compareRoleAdapters = (report, role, claudeRole, codexRole) => {
+  const claudeReads = listReads(claudeRole.references);
+  const codexReads = listReads(codexRole.references);
+  if (claudeReads !== codexReads)
+    report(
+      `adapters/codex/agents/${role}.toml: must point at the same toolkit files as adapters/claude/agents/${role}.md (${codexReads} vs ${claudeReads})`,
+    );
+  if (claudeRole.description !== codexRole.description)
+    report(
+      `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
+    );
+};
+
 const checkRoles = (report) => {
   const roles = stems('agents', '.md');
   const claude = stems('adapters/claude/agents', '.md');
@@ -429,17 +448,8 @@ const checkRoles = (report) => {
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
     const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
     const codexRole = codex.includes(role) ? checkCodexRole(report, role) : undefined;
-    if (claudeRole === undefined || codexRole === undefined) continue;
-    const claudeReads = claudeRole.references.toSorted().join(', ');
-    const codexReads = codexRole.references.toSorted().join(', ');
-    if (claudeReads !== codexReads)
-      report(
-        `adapters/codex/agents/${role}.toml: must point at the same toolkit files as adapters/claude/agents/${role}.md (${codexReads} vs ${claudeReads})`,
-      );
-    if (claudeRole.description !== codexRole.description)
-      report(
-        `adapters/codex/agents/${role}.toml: \`description\` must equal the one in adapters/claude/agents/${role}.md`,
-      );
+    if (claudeRole !== undefined && codexRole !== undefined)
+      compareRoleAdapters(report, role, claudeRole, codexRole);
   }
 };
 
