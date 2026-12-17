@@ -129,8 +129,9 @@ How it stays safe:
 ### Let Claude Code read the toolkit
 
 Whether Claude Code asks before it reads files outside its working directories, which are the
-folder you start it in and any folder you add, depends on its permission mode. The default mode
-asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking. The
+folder you start it in and any folder you add, depends on its permission mode. Manual mode
+(`default`) asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without
+asking, and recent versions start interactive sessions in it, so you may never see the question. The
 skills and roles read their source files from the toolkit folder, so in another project they run
 into this. To pre-approve those reads for all projects, add two rules to `permissions.allow` in
 `~/.claude/settings.json`: one for the install location and one for your clone. You need both,
@@ -181,7 +182,8 @@ git pull
 ./install.sh --uninstall # remove everything the installer made
 ```
 
-Running it from another clone of agent-toolkit moves `current` to that clone.
+Running it from another clone of agent-toolkit moves `current` to that clone. Then replace the old
+clone path in your `Read` rule, or in your `additionalDirectories` entry, with the new one.
 
 ### The whole picture
 
