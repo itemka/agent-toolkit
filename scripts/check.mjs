@@ -71,7 +71,6 @@ const READ_ONLY_ROLES = new Set([
   'kit-backend-architect',
   'kit-code-review',
   'kit-debug',
-  'kit-plan',
   'kit-security-reviewer',
   'kit-task-analyst',
   'kit-tests',

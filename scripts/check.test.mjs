@@ -195,7 +195,7 @@ describe('check', () => {
   });
 
   it('rejects a read-only Claude role that can write', () => {
-    edit('adapters/claude/agents/kit-plan.md', 'disallowedTools: Edit, Write\n', '');
+    edit('adapters/claude/agents/kit-code-review.md', 'disallowedTools: Edit, Write\n', '');
 
     assertFails(/read-only role must list `Edit` in `disallowedTools`/);
   });

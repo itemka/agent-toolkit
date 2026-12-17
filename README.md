@@ -26,7 +26,7 @@ cloned agent-toolkit.
 
 ### Read-only roles
 
-Some roles only read and report, for example `kit-code-review` and `kit-plan`. How far that holds
+Some roles only read and report, for example `kit-code-review` and `kit-debug`. How far that holds
 depends on the tool:
 
 - Claude Code: the adapter sets `disallowedTools: Edit, Write`, so the role has no Edit or Write
