@@ -224,14 +224,14 @@ const splitList = (value) =>
         .filter(Boolean)
     : [];
 
-// Shared by every adapter: thin, pointing at an existing toolkit file, and free
-// of pointers to the old `.agents/`, `.claude/`, or `.codex/` locations. `text`
-// is the whole file; `instructions` is the part a client reads as instructions.
 // The toolkit paths that adapter instructions name under the install location.
 const installReferences = (instructions) => [
   ...new Set([...instructions.matchAll(INSTALL_REFERENCE)].map((match) => match[1] ?? '')),
 ];
 
+// Shared by every adapter: thin, pointing at an existing toolkit file, and free
+// of pointers to the old `.agents/`, `.claude/`, or `.codex/` locations. `text`
+// is the whole file; `instructions` is the part a client reads as instructions.
 const checkAdapterText = (report, file, { instructions, source, text }) => {
   const lines = lineCount(text);
   if (lines > MAX_ADAPTER_LINES)
