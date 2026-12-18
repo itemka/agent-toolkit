@@ -28,8 +28,9 @@
 #   - Each skill and role is linked on its own. A shared folder is never linked
 #     as a whole.
 #   - Only skills and roles whose names start with kit- are installed, as they
-#     are on disk in the checkout, tracked by Git or not. Any other name is
-#     skipped with a note, so a draft stays out of every project.
+#     are on disk in the checkout. Any other name is skipped with a note. A kit-
+#     draft is installed even if Git does not track it, so do not keep one in
+#     the clone you install from.
 #   - A non-empty CLAUDE.md or AGENTS.md is left alone; the import line to add
 #     is printed instead.
 #
