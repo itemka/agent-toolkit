@@ -10,5 +10,5 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/kit-
 
 When this skill is selected:
 
-1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-subagent-orchestration/SKILL.md`. It is the source of truth. If the file cannot be read, report the missing access.
+1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-subagent-orchestration/SKILL.md`. It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.
 2. Use Claude-native subagents, forks, or agent teams only when they fit the task and file-ownership boundaries.

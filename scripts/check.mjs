@@ -3,7 +3,7 @@
 // 1. Canonical skills carry spec-only frontmatter (Agent Skills specification),
 //    and every skill name starts with `kit-`.
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
-//    source under the toolkit install location.
+//    source under the toolkit install location and stops when it cannot read it.
 // 3. Every role starts with `kit-` and has exactly one Claude adapter and one
 //    Codex adapter that point at their source and keep the role's name. Every
 //    adapter keeps the wording that makes it read its sources first and stop when
@@ -150,10 +150,14 @@ const ROLE_READ_RULES = [
   ],
 ];
 
-// What a skill wrapper must say after the path of its source. The path itself is
-// checked against the skill's name.
+// What a skill wrapper must say right after the read line for its own skill, so
+// that it stops instead of working from its description alone. The read line
+// may end with a short clause first, such as ", including its freshness window".
 const WRAPPER_FALLBACK_TEXT =
-  'It is the source of truth. If the file cannot be read, report the missing access.';
+  'It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.';
+const WRAPPER_FALLBACK = new RegExp(
+  String.raw`^(?:, [^.]*)?\. ${RegExp.escape(WRAPPER_FALLBACK_TEXT)}`,
+);
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -387,15 +391,22 @@ const checkSkills = (report) => {
   }
 };
 
-// A wrapper must say which file to read, by the skill's own name, and that the
-// file is the source of truth. The path in the intro line alone would let the
+// A wrapper must say which file to read, by the skill's own name, and, in the
+// same sentence or right after it, that the file is the source of truth and what
+// to do when it cannot be read. The path in the intro line alone would let the
 // line that is acted on point at another skill.
 const checkWrapperRead = (report, file, name, body) => {
   const text = body.replaceAll(/\s+/g, ' ');
   const readLine = `Read and follow \`${INSTALL_ROOT}/skills/${name}/SKILL.md\``;
-  if (!text.includes(readLine)) report(`${file}: must say: ${readLine}`);
-  if (!text.includes(WRAPPER_FALLBACK_TEXT))
-    report(`${file}: must say, word for word: "${WRAPPER_FALLBACK_TEXT}"`);
+  const start = text.indexOf(readLine);
+  if (start === -1) {
+    report(`${file}: must say: ${readLine}`);
+    return;
+  }
+  if (!WRAPPER_FALLBACK.test(text.slice(start + readLine.length)))
+    report(
+      `${file}: must say, word for word, right after its read line: "${WRAPPER_FALLBACK_TEXT}"`,
+    );
 };
 
 // A role adapter must make the role read its sources before it starts, stop when

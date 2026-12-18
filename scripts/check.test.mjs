@@ -487,16 +487,39 @@ describe('check', () => {
     assertFails(/kit-debug\.toml: must name its own spec .*agents\/kit-debug\.md first/);
   });
 
-  it('rejects a skill wrapper that loses its missing-access line', () => {
+  it('rejects a skill wrapper that no longer stops when it cannot read its skill', () => {
     edit(
       'adapters/claude/skills/kit-plan/SKILL.md',
+      ' If the file cannot be read, stop and report BLOCKED with the path.',
       ' If the file cannot be read, report the missing access.',
+    );
+    edit(
+      'adapters/claude/skills/kit-debug/SKILL.md',
+      ' If the file cannot be read, stop and report BLOCKED with the path.',
       '',
     );
 
-    assertFails(
-      /kit-plan\/SKILL\.md: must say, word for word: "It is the source of truth\. If the file cannot be read, report the missing access\."/,
+    for (const skill of ['kit-plan', 'kit-debug']) {
+      assertFails(
+        new RegExp(
+          String.raw`${skill}/SKILL\.md: must say, word for word, right after its read line: "It is the source of truth\. If the file cannot be read, stop and report BLOCKED with the path\."`,
+        ),
+      );
+    }
+  });
+
+  it('rejects a skill wrapper whose BLOCKED line is not right after its read line', () => {
+    const fallback =
+      ' It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.';
+    const file = 'adapters/claude/skills/kit-plan/SKILL.md';
+    edit(file, fallback, '');
+    edit(
+      file,
+      'explicitly says not to create a file.',
+      `explicitly says not to create a file.${fallback}`,
     );
+
+    assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
   });
 
   it('rejects a skill wrapper whose read line names another skill', () => {

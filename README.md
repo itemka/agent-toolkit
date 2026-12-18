@@ -168,8 +168,8 @@ folder. For a folder anywhere else, start the absolute path with two slashes, fo
 `//opt/agent-toolkit`, because a path with one leading `/` points inside `~/.claude/`.
 
 The rules are optional, and the installer never reads or changes settings, so you add them
-yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role reports
-the missing access.
+yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role stops
+and reports `BLOCKED` with the path.
 
 If `permissions.blockReadsOutsideWorkingDirectories` is `true`, no `Read` rule lets these reads
 through, in any mode. Add the two folders to `permissions.additionalDirectories` in your user
@@ -275,7 +275,8 @@ files. It verifies:
   right names and descriptions, and both adapters of a role point at the same toolkit files;
 - every role adapter tells the role to read its sources before it starts and to stop and report
   `BLOCKED` when a read fails, names its own spec first, and, for the plan role, also reads the plan
-  template; every skill wrapper reads its own skill and reports missing access;
+  template; every skill wrapper reads its own skill and, right after that line, says to stop and
+  report `BLOCKED` when the read fails;
 - read-only Claude roles keep `disallowedTools: Edit, Write` and an explicit `tools` list, and end
   with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
   word for word; the plan role keeps its "only the plan file" paragraph in both clients;
