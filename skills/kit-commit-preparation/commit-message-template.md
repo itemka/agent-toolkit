@@ -1,6 +1,6 @@
 # Commit Message Template
 
-Keep the first line as a concise Conventional Commit title. Add a body only when extra context helps; skip it for single-purpose commits where the subject is self-explanatory.
+Keep the first line as a concise title: a Conventional Commit title, unless the project has its own convention. Add a body only when extra context helps; skip it for single-purpose commits where the subject is self-explanatory.
 
 For the common case where the subject needs only a little detail, use a compact bullet body:
 

@@ -44,9 +44,9 @@ Turn a current diff into logical commit guidance and handoff notes.
 2. Inspect git status.
 3. If the user asks for staged changes, use only `git diff --cached`; otherwise compare staged and unstaged changes explicitly.
 4. Group changes logically and call out unrelated groups; recommend separate commits when the diff crosses unrelated logical changes.
-5. Use [conventional-commits](conventional-commits.md) for commit type, scope, subject, and breaking-change guidance.
-6. Suggest one or more Conventional Commit messages.
-7. Keep the commit subject as a single Conventional Commit title; when a body is useful, use [commit-message-template](commit-message-template.md).
+5. Otherwise, use [conventional-commits](conventional-commits.md) for commit type, scope, subject, and breaking-change guidance.
+6. Suggest one or more commit messages in the project's convention, or Conventional Commit messages when it has none.
+7. Keep the commit subject as a single title line in that format; when a body is useful, use [commit-message-template](commit-message-template.md).
 8. Add a commit body only when it adds information the subject cannot carry; skip the body for single-purpose commits with self-explanatory subjects.
 9. If the body mentions more than one important change, prefer concise one-line bullets ordered by importance or logical sequence instead of a paragraph.
 10. For PR text, use [kit-pr-description](../kit-pr-description/SKILL.md) and [pr-readiness checklist](../../checklists/pr-readiness.md); the kit-pr-description Extra Sections rules decide what goes in the PR body.
