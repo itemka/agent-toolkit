@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-09-17'
+  last-reviewed: '2026-12-18'
 ---
 
 # Plan
@@ -137,7 +137,7 @@ Run each affected validation block before PR or handoff. Stop and report the fir
 
 ### Executing a Plan
 
-Use this when the user asks to implement a plan or continue with the next step:
+Use this when the user asks to implement a plan or continue with the next step. The main session or the kit-implement role runs these steps. The kit-plan role does not: it writes only the plan file, so it stops after Creating a Plan.
 
 1. Read the plan and find the first unchecked step.
 2. If multiple unchecked steps are independent or need review loops, use [kit-subagent-orchestration](../kit-subagent-orchestration/SKILL.md) to partition the work before editing.

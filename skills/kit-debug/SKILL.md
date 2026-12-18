@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-07-23'
+  last-reviewed: '2026-12-18'
 ---
 
 # Debug
@@ -68,6 +68,7 @@ Find a reproducible root cause and, when implementation is requested, apply the 
 - Do not add noisy logs unless they are removed or intentionally structured.
 - Avoid broad rewrites during debugging.
 - Keep diagnosis-only requests read-only; apply a fix only when the user requests implementation or the request otherwise clearly includes it.
+- A role's limits win over this workflow. The read-only kit-debug role never applies the fix, even when implementation is requested: it skips the fix steps and returns the fix as a recommendation.
 - After three failed approaches to the same mechanical step (running a reproduction, locating a function, parsing output, detecting the test framework, executing tests), report the approaches and observed results, then ask one specific question instead of inventing further variants. Analytical uncertainty is not a blocker — pick the best-supported hypothesis, state confidence, and continue.
 
 ## When Not To Use

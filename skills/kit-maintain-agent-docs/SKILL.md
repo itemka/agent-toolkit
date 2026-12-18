@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-17'
+  last-reviewed: '2026-12-18'
 ---
 
 # Maintain Agent Docs
@@ -99,7 +99,7 @@ Run this when the change touches AI-agent guidance (`AGENTS.md`, `CLAUDE.md`, `.
    - `name` is lowercase, hyphenated, 64 characters or fewer, and contains no XML tags.
    - `description` is non-empty, under 1024 characters, contains no XML tags, and front-loads the key use case and trigger terms.
    - Product-specific fields stay on product-specific surfaces unless deliberately documenting a product-specific skill.
-   - The portable `metadata` block carries `created`, `status`, `portability`, and `last-reviewed` as quoted ISO dates or values. Keep all four keys and bump `last-reviewed` whenever a skill is reviewed or materially changed.
+   - In the toolkit, the portable `metadata` block carries `created`, `status`, `portability`, and `last-reviewed` as quoted ISO dates or values: keep all four keys, and bump `last-reviewed` when you edit a skill. In another project, follow its own convention. A read-only audit reports a stale date instead of changing it.
    - Know what a tool-native frontmatter field does before adding it to an adapter, because the same-sounding field differs by surface. On a **skill**, `allowed-tools` pre-approves tools so they run without a permission prompt; it grants rather than restricts, and `disallowed-tools` is the restricting field. On a **subagent**, `tools` is the opposite: an allowlist that replaces the inherited set, with `disallowedTools` applied before it. Confusing the two either leaves a reviewer agent able to write or silently strips tools it needs.
 10. Preserve discovery contracts:
     - Codex and Claude both discover skills by directory location; keep the canonical skill folder and its Claude wrapper (if any) aligned when adding or renaming a skill.

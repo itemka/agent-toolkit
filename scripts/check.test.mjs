@@ -404,11 +404,11 @@ describe('check', () => {
     assertFails(/kit-debug\.md: read-only role must list its `tools`/);
   });
 
-  it('lets a Claude role use WebSearch and WebFetch', () => {
+  it('lets a read-only Claude role use WebSearch and WebFetch too', () => {
     edit(
-      'adapters/claude/agents/kit-maintain-agent-docs.md',
-      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
-      'tools: Read, Glob, Grep, Bash, Edit, Write, WebSearch, WebFetch\n',
+      'adapters/claude/agents/kit-security-reviewer.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: Read, Glob, Grep, Bash, WebSearch, WebFetch\n',
     );
 
     const result = runCheck();
