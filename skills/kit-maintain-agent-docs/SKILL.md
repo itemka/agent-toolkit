@@ -65,8 +65,8 @@ Choose the surface from what the instruction has to do, before deciding which fo
 - **Applies to every session and every task** → entry-point instructions (`AGENTS.md`, `CLAUDE.md`). Keep them short, because they load whether or not they apply.
 - **Applies to a file type or area wherever it lives** → a path-scoped rule in the tool's rules directory. Conditional loading is the point; splitting an entry-point file into imports does not reduce context, because imports are inlined eagerly when the file loads. A rule that declares no `paths` is an always-on surface wearing a rule's clothing.
 - **A multi-step procedure run on demand** → a skill.
-- **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files concatenate rather than override, so a project file does not reliably win over a user file and two contradictory instructions have no guaranteed winner. Remove the conflict instead of relying on load order.
-- **Must shape what the agent writes** → always-loaded context. Tool-event hooks fire around tool calls and can gate an action but cannot guide generation. Prompt- and session-event hooks can inject context, which suits dynamic state such as git status rather than a standing convention.
+- **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files are joined into one context, not merged. In Claude Code no file wins: Claude may follow either of two contradictory instructions. In Codex a file nearer the working directory comes later and overrides earlier guidance, but only as later text in the same prompt. Either way, remove the conflict instead of relying on load order.
+- **Must shape what the agent writes** → always-loaded context. Tool-event hooks fire around tool calls and can gate an action. Like prompt- and session-event hooks, they can also add context that the model reads next (`additionalContext` in Claude Code and Codex), but that context steers without guaranteeing anything, so it suits dynamic state such as git status rather than a standing convention.
 
 ## Freshness Window
 

@@ -74,7 +74,7 @@ The severity and confidence definitions live in the [kit-code-review skill](../s
 
 Run after drafting findings, before delivering the review.
 
-- Every finding has a real file and line that can be re-located in the diff.
+- Every finding has a real file and line that can be re-located in the diff, or in the reviewed file when there is no diff.
 - Every finding has a verbatim evidence quote, not a paraphrase. A secret is described by its file, line, and kind of exposure, never quoted.
 - No finding speculates about behavior not visible in the diff or inspected nearby context.
 - Severity matches the [Severity & Confidence](../skills/kit-code-review/SKILL.md#severity--confidence) table; must-fix findings are high confidence.

@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-17'
+  last-reviewed: '2026-12-18'
 ---
 
 # Code Review
@@ -54,7 +54,7 @@ Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of 
 ### Pass 1 — Triage and scope
 
 1. Required, before anything else: read the [code-review checklist](../../checklists/code-review.md) in full. Passes 2 and 3 apply its sections. Do not review from memory.
-2. Confirm the review target and inspect `git status`.
+2. Confirm the review target and inspect `git status`. For a review of files or of a revision with no diff, "the diff" in this skill means the target files at the reviewed revision.
 3. Use the matching diff source, such as `git diff`, `git diff --cached`, `git show --stat --patch`, or a scoped file diff.
 4. Read the diff end-to-end before forming opinions.
 5. Classify touched areas (backend route, service, repository, schema, migration, frontend, tests, docs, agent/tooling).
@@ -79,7 +79,7 @@ Run four passes. Pass 3 is mandatory. Pass 4 is conditional on the existence of 
 
 Re-read the draft findings against the diff and apply the [self-critique checklist](../../checklists/code-review.md#self-critique-pass). For each finding, confirm:
 
-1. The cited file and line exist in the diff. Drop any finding whose anchor cannot be re-located.
+1. The cited file and line exist in the diff, or in the reviewed file when there is no diff. Drop any finding whose anchor cannot be re-located.
 2. The quoted evidence matches the file contents verbatim. Fix or drop quotes that drift. A secret stays described, never quoted.
 3. The claim is provable from the diff or from nearby context explicitly inspected during the review. If it depends on uninspected code, runtime behavior, or assumptions, downgrade to an open question.
 4. The severity matches the [Severity & Confidence](#severity--confidence) table — no cargo-culted "must-fix" labels.

@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-16'
+  last-reviewed: '2026-12-18'
 ---
 
 # Update Docs
@@ -40,7 +40,7 @@ Keep general project documentation accurate, concise, and tied to real code beha
 
 ## Surface Routing
 
-- Product, setup, API, and learning docs belong under `docs/` or the nearest package/app README.
+- Product, setup, and API docs belong under `docs/` or the nearest package/app README.
 - Repo workflow docs belong in the smallest relevant contributor-facing surface.
 - AI-agent docs (the project's `AGENTS.md`, `CLAUDE.md`, and tool folders) are maintained through [kit-maintain-agent-docs](../kit-maintain-agent-docs/SKILL.md).
 
