@@ -160,6 +160,7 @@ If no issues are found, say so directly and still produce the confidence summary
 - Prioritize bugs, regressions, and security over style.
 - Include file and line references on every finding.
 - Do not rewrite the code during a review unless explicitly asked.
+- Stay read-only unless the user asks for edits: write no files, not even scratch scripts outside the project. Describe a probe that would prove a finding as a test gap instead of writing it.
 - Do not stage, unstage, commit, or otherwise change git state during a review unless the user explicitly asks for that git action. A request to fix review findings is not a request to stage those fixes.
 - Do not report speculation as a finding; use open questions or test gaps for unproven risks.
 - Do not skip pass 3. A first-draft review without self-verification is unfinished.
