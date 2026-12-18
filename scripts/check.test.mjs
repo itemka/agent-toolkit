@@ -295,6 +295,25 @@ describe('check', () => {
     assertFails(/kit-implement\.md: only read-only roles say "You have no Edit or Write tool/);
   });
 
+  it('rejects a write role that says its read-only text inside a longer paragraph', () => {
+    edit(
+      'adapters/codex/agents/kit-implement.toml',
+      'Keep diffs focused,',
+      'Stay read-only: do not edit, create, or delete files, even when the sandbox allows it. ' +
+        'Use shell commands only for inspection and safe validation. Keep diffs focused,',
+    );
+    edit(
+      'adapters/claude/agents/kit-implement.md',
+      'Keep diffs focused,',
+      'You have no Edit or Write tool. Bash can still change files, so use it only for ' +
+        'inspection and safe validation commands, never to edit, create, or delete files. ' +
+        'Keep diffs focused,',
+    );
+
+    assertFails(/kit-implement\.toml: only read-only roles say "Stay read-only/);
+    assertFails(/kit-implement\.md: only read-only roles say "You have no Edit or Write tool/);
+  });
+
   it('rejects a plan role that loses its write limit, in either client', () => {
     edit(
       'adapters/claude/agents/kit-plan.md',

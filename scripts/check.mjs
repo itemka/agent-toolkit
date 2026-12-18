@@ -474,16 +474,18 @@ const checkClaudeTools = (report, file, role, fields) => {
 };
 
 // What a role's instructions must say about writing: the read-only text, as the
-// last paragraph, for a read-only role and for no other role, and the plan role's
-// own limit. `texts` holds the wording of the client the adapter is for.
+// last paragraph, for a read-only role, and nowhere for any other role, even
+// inside a longer paragraph. The plan role must also keep its own limit.
+// `texts` holds the wording of the client the adapter is for.
 const checkWriteText = (report, file, role, instructions, texts) => {
   const paragraphs = paragraphsOf(instructions);
+  const collapsed = paragraphs.join(' ');
   if (READ_ONLY_ROLES.has(role)) {
     if (paragraphs.at(-1) !== texts.readOnly)
       report(
         `${file}: read-only role must say, word for word, as its last paragraph: "${texts.readOnly}"`,
       );
-  } else if (paragraphs.includes(texts.readOnly)) {
+  } else if (collapsed.includes(texts.readOnly)) {
     report(`${file}: only read-only roles say "${texts.readOnly}"`);
   }
   if (role === PLAN_ROLE && !paragraphs.includes(texts.plan))
