@@ -398,6 +398,22 @@ describe('check', () => {
     assert.doesNotMatch(result.stderr, /kit-debug\.md: read-only role must list its `tools`/);
   });
 
+  it('rejects a tool list item that is not text', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: [Read, Glob, Grep, Bash, null]\n',
+    );
+    edit(
+      'adapters/claude/agents/kit-tests.md',
+      'disallowedTools: Edit, Write\n',
+      'disallowedTools: [Edit, Write, 7]\n',
+    );
+
+    assertFails(/kit-debug\.md: `tools` must name tools as text/);
+    assertFails(/kit-tests\.md: `disallowedTools` must name tools as text/);
+  });
+
   it('rejects a read-only Claude role that does not list its tools', () => {
     edit('adapters/claude/agents/kit-debug.md', 'tools: Read, Glob, Grep, Bash\n', '');
 

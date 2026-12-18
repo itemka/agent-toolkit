@@ -461,9 +461,22 @@ const checkSkillWrappers = (report) => {
   }
 };
 
+// A `tools` or `disallowedTools` value must be text or a list of text; splitList
+// would drop anything else without a word.
+const checkToolListType = (report, file, key, value) => {
+  if (value === undefined) return;
+  const items = Array.isArray(value) ? value : [value];
+  if (!items.every((item) => isNonEmptyString(item)))
+    report(
+      `${file}: \`${key}\` must name tools as text, in a comma-separated string or a YAML list`,
+    );
+};
+
 // The tools of a Claude role: only the ones the toolkit uses, no write tool for a
 // read-only role, and Edit and Write for every other role.
 const checkClaudeTools = (report, file, role, fields) => {
+  checkToolListType(report, file, 'tools', fields.tools);
+  checkToolListType(report, file, 'disallowedTools', fields.disallowedTools);
   const tools = splitList(fields.tools);
   for (const tool of tools) {
     if (!ROLE_TOOLS.has(tool))
@@ -621,7 +634,8 @@ const checkRoles = (report) => {
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
-    // Claude Code skips a subagent file whose name it does not accept.
+    // The toolkit's own rule, as for skill names. Claude Code itself skips a
+    // subagent file only for a few of these names, such as one with a colon.
     if (!SKILL_NAME.test(role))
       report(`agents/${role}.md: role name must be lowercase letters, digits, and single hyphens`);
     const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
