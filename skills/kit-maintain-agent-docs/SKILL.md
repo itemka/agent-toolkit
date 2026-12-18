@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-16'
+  last-reviewed: '2026-12-17'
 ---
 
 # Maintain Agent Docs
@@ -42,12 +42,12 @@ Keep AI-agent guidance accurate, lean, current, and structurally sound across ca
 
 Single source of truth for the AI-agent docs structure. Other files should reference this section instead of restating it.
 
-In this toolkit:
+In this toolkit (the README section [How this toolkit is built](../../README.md#how-this-toolkit-is-built) is the short version, with the steps for changing it; when the two differ, this section wins):
 
 - `skills/<name>/` is the canonical home for reusable workflows. Put durable step-by-step procedures here first.
 - `agents/` holds thin role specs (`Purpose`, `When To Load`, `Pairs With`, `Output Contributions`, `Boundaries`). Roles do not restate skill workflows.
 - `checklists/` holds compact, scannable verification criteria. Checklists list checks, not procedures.
-- `AGENTS.md` holds the always-on rules. Once it is installed or imported, it loads in every session, so keep wording tight.
+- `AGENTS.md` holds the always-on rules. Once it is installed or imported, it normally loads in every session, so keep wording tight.
 - `adapters/claude/` and `adapters/codex/` are thin pointers to the files above. They never copy skill bodies.
 - A role adapter opens with a hard read of its role spec, plus the skill or checklist the role needs, and keeps one line with the role's core rule, so the role still behaves if it skips a read. A read-only role gets `disallowedTools: Edit, Write` in Claude Code; Codex has no per-role read-only control, so its adapter can only ask.
 

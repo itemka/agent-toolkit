@@ -15,7 +15,8 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
   makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
   check fails on a name without the prefix.
-- `AGENTS.md` holds the always-on rules, which every session loads.
+- `AGENTS.md` holds the always-on rules. A session loads them once the installer has linked the
+  file, or once you add the line the installer prints. See Install below.
 
 - `install.sh` links or copies the skills, roles, and rules into your home folder. See Install
   below.
@@ -37,6 +38,36 @@ depends on the tool:
   Codex session itself read-only, for example with `/permissions`. Codex can then still ask you to
   approve an action outside the sandbox. To rule that out, start it with
   `--sandbox read-only --ask-for-approval never`.
+
+## How this toolkit is built
+
+Read this before you change the toolkit. Layout above lists the folders. These are the short rules
+for what goes where. The full version is the AI-Agent Docs Layout section of the
+[kit-maintain-agent-docs](skills/kit-maintain-agent-docs/SKILL.md#ai-agent-docs-layout) skill.
+
+- **Skills are canonical.** A skill holds a workflow: when to use it, the steps, and the output.
+  Write a new procedure as a skill first.
+- **Roles are thin.** A role spec says what the role is for, when to load it, what it pairs with,
+  and where its limits are. It links to skills and does not repeat their steps.
+- **Checklists list checks.** They hold short criteria that are easy to scan, not procedures.
+- **`AGENTS.md` stays short.** It normally loads in every session once it is installed or imported,
+  so every rule in it must hold in any repository.
+- **Adapters only point.** An adapter names its source file and never copies a skill body. A role
+  adapter also keeps one line with the role's core rule.
+- **Names start with `kit-`.** Every skill and role has the prefix, and a project skill or role
+  never takes a `kit-` name.
+- **No project facts.** Examples fit any repository. Names, paths, and rules that belong to one
+  project stay in that project.
+
+To change the toolkit:
+
+1. Edit files only in a clone of this repository, on a branch. Never edit them through
+   `~/.local/share/agent-toolkit/current/` from another project.
+2. Bump `last-reviewed` in the metadata of every skill you change.
+3. Run `npm run check`, `npm test`, `npm run lint`, and `npm run format:check`. See Commands below.
+4. After you add, remove, or rename a skill or role, or change a file in `adapters/codex/agents/`,
+   run `./install.sh` again with the same `--tool` option you used before. See Update or remove
+   below.
 
 ## Install
 
@@ -95,12 +126,50 @@ How it stays safe:
   or `CODEX_HOME` points anywhere else.
 - It never reads or writes settings, credentials, memory, or MCP configuration.
 
+### Let Claude Code read the toolkit
+
+Whether Claude Code asks before it reads files outside its working directories, which are the
+folder you start it in and any folder you add, depends on its permission mode. Manual mode
+(`default`) asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without
+asking, and recent versions start interactive sessions in it, so you may never see the question. The
+skills and roles read their source files from the toolkit folder, so in another project they run
+into this. To pre-approve those reads for all projects, add two rules to `permissions.allow` in
+`~/.claude/settings.json`: one for the install location and one for your clone. You need both,
+because the install location is a link to your clone, and Claude Code allows a read through a link
+only when both the link path and the real path match a rule.
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Read(~/.local/share/agent-toolkit/**)",
+      "Read(~/code/agent-toolkit/**)"
+    ]
+  }
+}
+```
+
+If you already have an `allow` list, add the two lines to it. Replace `~/code/agent-toolkit` with
+the folder where you cloned agent-toolkit. Start it with `~/` when that folder is in your home
+folder. For a folder anywhere else, start the absolute path with two slashes, for example
+`//opt/agent-toolkit`, because a path with one leading `/` points inside `~/.claude/`.
+
+The rules are optional, and the installer never reads or changes settings, so you add them
+yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role reports
+the missing access.
+
+If `permissions.blockReadsOutsideWorkingDirectories` is `true`, no `Read` rule lets these reads
+through, in any mode. Add the two folders to `permissions.additionalDirectories` in your user
+settings instead. That also makes them working directories, so edits there follow your permission
+mode.
+
 ### Update or remove
 
-Pull the change, then run the installer again. Do this after a skill or role is added, removed, or
-renamed, and after you edit or pull a change to a file in `adapters/codex/agents/`, because those
-are copies. The installer adds new entries, replaces changed ones, removes the ones the toolkit no
-longer has, and skips the ones that are already in place.
+Pull the change, then run the installer again with the same `--tool` option you used before, or
+with none if you used none. Do this after a skill or role is added, removed, or renamed, and after
+you edit or pull a change to a file in `adapters/codex/agents/`, because those are copies. The
+installer adds new entries, replaces changed ones, removes the ones the toolkit no longer has, and
+skips the ones that are already in place.
 
 After a skill or role is renamed, anything of yours that names the old one, such as a setting that
 turns a skill off, a permission rule with its path, or a project's instructions, keeps the old name.
@@ -108,12 +177,13 @@ The installer never changes settings or instructions, so update those yourself.
 
 ```sh
 git pull
-./install.sh --dry-run   # optional: see what would be added, replaced, or removed
-./install.sh             # reinstall
+./install.sh --dry-run   # optional: see what would change (add your --tool option)
+./install.sh             # reinstall (add your --tool option)
 ./install.sh --uninstall # remove everything the installer made
 ```
 
-Running it from another clone of agent-toolkit moves `current` to that clone.
+Running it from another clone of agent-toolkit moves `current` to that clone. Then replace the old
+clone path in your `Read` rule, or in your `additionalDirectories` entry, with the new one.
 
 ### The whole picture
 
