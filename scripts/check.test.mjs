@@ -348,6 +348,38 @@ describe('check', () => {
     assertFails(/kit-implement\.md: `tools` lists `NotebookEdit`, which no toolkit role uses/);
   });
 
+  it('reads the tools of a Claude role from a YAML list as well', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'tools: Read, Glob, Grep, Bash\ndisallowedTools: Edit, Write\n',
+      'tools: [Read, Glob, Grep, Bash]\ndisallowedTools:\n  - Edit\n  - Write\n',
+    );
+    edit(
+      'adapters/claude/agents/kit-implement.md',
+      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
+      'tools:\n  - Read\n  - Glob\n  - Grep\n  - Bash\n  - Edit\n  - Write\n',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('rejects a write tool in a YAML list of tools', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: [Read, NotebookEdit]\n',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(
+      result.stderr,
+      /kit-debug\.md: `tools` lists `NotebookEdit`, which no toolkit role/,
+    );
+    assert.doesNotMatch(result.stderr, /kit-debug\.md: read-only role must list its `tools`/);
+  });
+
   it('rejects a read-only Claude role that does not list its tools', () => {
     edit('adapters/claude/agents/kit-debug.md', 'tools: Read, Glob, Grep, Bash\n', '');
 

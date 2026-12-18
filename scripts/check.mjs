@@ -282,13 +282,17 @@ const readFrontmatter = (relativePath) => {
   return { body: text.slice(match[0].length), fields };
 };
 
-const splitList = (value) =>
-  typeof value === 'string'
-    ? value
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean)
-    : [];
+// A `tools` or `disallowedTools` value. Claude Code reads a comma-separated
+// string and a YAML list alike, so both are accepted.
+const splitList = (value) => {
+  let items = [];
+  if (Array.isArray(value)) items = value;
+  else if (typeof value === 'string') items = value.split(',');
+  return items
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
 
 // The toolkit paths that adapter instructions name under the install location,
 // normalized, so two spellings of one path count as the same file.
