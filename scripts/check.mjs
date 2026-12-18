@@ -98,8 +98,10 @@ const ROLE_TOOLS = new Set([
 const WRAPPER_KEYS = new Set(['argument-hint', 'description', 'name']);
 const CLAUDE_ROLE_KEYS = new Set(['description', 'disallowedTools', 'model', 'name', 'tools']);
 
-// The role that writes a plan file, and may write nothing else.
+// The role that writes a plan file, and may write nothing else, and the template
+// that both of its adapters must have it read.
 const PLAN_ROLE = 'kit-plan';
+const PLAN_TEMPLATE = 'skills/kit-plan/plan-file-template.md';
 const CLAUDE_PLAN_TEXT =
   'Edit and Write only the plan file. Do not edit, create, or delete any other file, ' +
   'and use Bash only for inspection and safe validation commands.';
@@ -403,9 +405,11 @@ const checkRoleRead = (report, file, role, instructions) => {
   for (const [pattern, wording] of ROLE_READ_RULES) {
     if (!pattern.test(text)) report(`${file}: must say ${wording}`);
   }
-  const [first] = installReferences(instructions);
-  if (first !== `agents/${role}.md`)
+  const references = installReferences(instructions);
+  if (references[0] !== `agents/${role}.md`)
     report(`${file}: must name its own spec ${INSTALL_ROOT}/agents/${role}.md first`);
+  if (role === PLAN_ROLE && !references.includes(PLAN_TEMPLATE))
+    report(`${file}: plan role must read the plan template ${INSTALL_ROOT}/${PLAN_TEMPLATE}`);
 };
 
 const checkSkillWrappers = (report) => {
@@ -606,6 +610,9 @@ const checkRoles = (report) => {
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
+    // Claude Code skips a subagent file whose name it does not accept.
+    if (!SKILL_NAME.test(role))
+      report(`agents/${role}.md: role name must be lowercase letters, digits, and single hyphens`);
     const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
     const codexRole = codex.includes(role) ? checkCodexRole(report, role) : undefined;
     if (claudeRole !== undefined && codexRole !== undefined)

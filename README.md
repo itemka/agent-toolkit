@@ -244,12 +244,13 @@ untracked files sit in the toolkit folders, and stops with a clear message when 
 files. It verifies:
 
 - skill frontmatter is YAML with spec-only keys, and each name matches its directory;
-- every skill and role name starts with `kit-`;
+- every skill and role name starts with `kit-` and uses only lowercase letters, digits, and single
+  hyphens;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
   right names and descriptions, and both adapters of a role point at the same toolkit files;
 - every role adapter tells the role to read its sources before it starts and to stop and report
-  `BLOCKED` when a read fails, and names its own spec first; every skill wrapper reads its own skill
-  and reports missing access;
+  `BLOCKED` when a read fails, names its own spec first, and, for the plan role, also reads the plan
+  template; every skill wrapper reads its own skill and reports missing access;
 - read-only Claude roles keep `disallowedTools: Edit, Write` and an explicit `tools` list, and end
   with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
   word for word; the plan role keeps its "only the plan file" paragraph in both clients;

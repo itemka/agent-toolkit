@@ -314,6 +314,24 @@ describe('check', () => {
     assertFails(/kit-implement\.md: only read-only roles say "You have no Edit or Write tool/);
   });
 
+  it('rejects a role name with characters Claude Code does not accept', () => {
+    write('agents/kit-Bad:name.md', '# Bad\n');
+    track('agents/kit-Bad:name.md');
+
+    assertFails(
+      /agents\/kit-Bad:name\.md: role name must be lowercase letters, digits, and single hyphens/,
+    );
+  });
+
+  it('rejects a plan role that stops reading the plan template, in either client', () => {
+    const template = '`~/.local/share/agent-toolkit/current/skills/kit-plan/plan-file-template.md`';
+    edit('adapters/claude/agents/kit-plan.md', template, 'the plan template');
+    edit('adapters/codex/agents/kit-plan.toml', template, 'the plan template');
+
+    assertFails(/adapters\/claude\/agents\/kit-plan\.md: plan role must read the plan template/);
+    assertFails(/adapters\/codex\/agents\/kit-plan\.toml: plan role must read the plan template/);
+  });
+
   it('rejects a plan role that loses its write limit, in either client', () => {
     edit(
       'adapters/claude/agents/kit-plan.md',
