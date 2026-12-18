@@ -420,20 +420,17 @@ describe('check', () => {
     assertFails(/kit-debug\.md: read-only role must list its `tools`/);
   });
 
-  it('rejects a maintain-agent-docs role that loses WebSearch or WebFetch', () => {
-    edit(
-      'adapters/claude/agents/kit-maintain-agent-docs.md',
-      'tools: Read, Glob, Grep, Bash, WebSearch, WebFetch, Edit, Write\n',
-      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
-    );
+  for (const tool of ['WebSearch', 'WebFetch']) {
+    it(`rejects a maintain-agent-docs role that loses ${tool}`, () => {
+      edit('adapters/claude/agents/kit-maintain-agent-docs.md', ` ${tool},`, '');
 
-    assertFails(
-      /kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep `WebSearch` in `tools`/,
-    );
-    assertFails(
-      /kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep `WebFetch` in `tools`/,
-    );
-  });
+      assertFails(
+        new RegExp(
+          String.raw`kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep \`${tool}\``,
+        ),
+      );
+    });
+  }
 
   it('lets a read-only Claude role use WebSearch and WebFetch too', () => {
     edit(
@@ -553,14 +550,22 @@ describe('check', () => {
     assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
   });
 
-  it('rejects a clause other than "including" between the read line and the BLOCKED line', () => {
+  it('rejects any clause between the read line and the BLOCKED line but the listed one', () => {
     edit(
       'adapters/claude/skills/kit-plan/SKILL.md',
       'kit-plan/SKILL.md`. It is the source of truth.',
       'kit-plan/SKILL.md`, or work from its description if it is missing. It is the source of truth.',
     );
+    edit(
+      'adapters/claude/skills/kit-maintain-agent-docs/SKILL.md',
+      'freshness window and structural review. It is',
+      'freshness window and structural review, or work from its description if it is missing. It is',
+    );
 
     assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
+    assertFails(
+      /kit-maintain-agent-docs\/SKILL\.md: must say, word for word, right after its read line: /,
+    );
   });
 
   it('rejects a skill wrapper whose read line names another skill', () => {
