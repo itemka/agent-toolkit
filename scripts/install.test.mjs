@@ -415,6 +415,22 @@ describe('install.sh', () => {
       assert.deepEqual(snapshot(home), before);
     });
 
+    it('names the blocked folder instead of crashing when current is already the checkout', () => {
+      const script = makeCheckout(path.join(home, DATA, 'current'));
+      // A second Claude skill, so that two destinations share the blocked folder.
+      write(path.join(home, DATA, 'current/adapters/claude/skills/kit-beta/SKILL.md'));
+      write(path.join(home, '.claude/skills'), 'not a folder');
+      const before = snapshot(home);
+
+      const result = run(['--tool', 'claude', '--dry-run'], { script });
+
+      assert.equal(result.status, 1);
+      assert.doesNotMatch(result.stderr, /unbound variable/);
+      assert.match(result.stderr, /nothing was changed/);
+      assert.equal(result.stderr.split('~/.claude/skills exists and is not a directory').length, 2);
+      assert.deepEqual(snapshot(home), before);
+    });
+
     it('stops when two folders are really the same folder', () => {
       mkdirSync(path.join(home, '.agents'));
       mkdirSync(path.join(home, '.claude'));

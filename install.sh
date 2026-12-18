@@ -123,8 +123,8 @@ parse_args() {
   return 0
 }
 
-# The adapters name their sources under ~/.claude and ~/.codex, so a relocated
-# configuration folder would be written to the wrong place.
+# The installer writes only to ~/.claude and ~/.codex, so a client that reads
+# another configuration folder would not see the links.
 reject_custom_dir() {
   local variable=$1 value=$2 default=$3
   [[ -n $value ]] || return 0
@@ -442,6 +442,7 @@ physical_dir() {
     return "$PHYSICAL_STATUS"
   fi
   PHYSICAL_ASKED=$dir
+  PHYSICAL_ANSWER=''
   PHYSICAL_STATUS=0
   PHYSICAL_NOTE=''
   while [[ ! -d $dir ]]; do
@@ -456,7 +457,7 @@ physical_dir() {
   if [[ $PHYSICAL_STATUS == 0 ]]; then
     PHYSICAL_ANSWER="$(cd -P -- "$dir" && pwd -P)$rest"
   fi
-  PHYSICAL=${PHYSICAL_ANSWER:-}
+  PHYSICAL=$PHYSICAL_ANSWER
   NOTE=$PHYSICAL_NOTE
   return "$PHYSICAL_STATUS"
 }
