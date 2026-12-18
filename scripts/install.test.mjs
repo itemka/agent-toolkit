@@ -464,6 +464,32 @@ describe('install.sh', () => {
       assert.doesNotMatch(result.stdout, /adapters\/claude/);
     });
 
+    for (const source of [
+      'skills/kit-bad name/SKILL.md',
+      'adapters/claude/agents/kit-bad:role.md',
+    ]) {
+      it(`stops before writing anything on ${source}, a kit- name with a character it does not take`, () => {
+        const checkout = path.join(scratch, 'checkout');
+        const script = makeCheckout(checkout);
+        write(path.join(checkout, source));
+        const name = source.endsWith('/SKILL.md')
+          ? path.basename(path.dirname(source))
+          : path.basename(source);
+        const before = snapshot(home);
+
+        const result = run([], { script });
+
+        assert.equal(result.status, 1);
+        assert.ok(
+          result.stderr
+            .split('\n')
+            .includes(`install.sh: unsupported name in the toolkit: ${name}`),
+          result.stderr,
+        );
+        assert.deepEqual(snapshot(home), before);
+      });
+    }
+
     it('does not mention a folder that holds no SKILL.md', () => {
       const checkout = path.join(scratch, 'checkout');
       const script = makeCheckout(checkout);

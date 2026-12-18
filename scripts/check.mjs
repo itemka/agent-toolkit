@@ -3,7 +3,7 @@
 // 1. Canonical skills carry spec-only frontmatter (Agent Skills specification),
 //    and every skill name starts with `kit-`.
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
-//    source under the toolkit install location.
+//    source under the toolkit install location and stops when it cannot read it.
 // 3. Every role starts with `kit-` and has exactly one Claude adapter and one
 //    Codex adapter that point at their source and keep the role's name. Every
 //    adapter keeps the wording that makes it read its sources first and stop when
@@ -91,6 +91,10 @@ const ROLE_TOOLS = new Set([
   ...WRITE_TOOLS,
 ]);
 
+// Tools a Claude role must keep, because its workflow needs them: the
+// maintain-agent-docs workflow fetches current official docs.
+const REQUIRED_ROLE_TOOLS = new Map([['kit-maintain-agent-docs', ['WebSearch', 'WebFetch']]]);
+
 // The only frontmatter keys an adapter may set. The adapters are installed for
 // the user, so they act in every project: `allowed-tools` would pre-approve
 // tools while a skill runs, and `permissionMode`, `hooks`, or `mcpServers` would
@@ -150,10 +154,15 @@ const ROLE_READ_RULES = [
   ],
 ];
 
-// What a skill wrapper must say after the path of its source. The path itself is
-// checked against the skill's name.
+// What a skill wrapper must say right after the read line for its own skill, so
+// that it stops instead of working from its description alone. Only the clauses
+// listed here may end the read line first; any other text could weaken the stop.
 const WRAPPER_FALLBACK_TEXT =
-  'It is the source of truth. If the file cannot be read, report the missing access.';
+  'It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.';
+const WRAPPER_READ_CLAUSES = [', including its freshness window and structural review'];
+const WRAPPER_FALLBACK = new RegExp(
+  String.raw`^(?:${WRAPPER_READ_CLAUSES.map((clause) => RegExp.escape(clause)).join('|')})?\. ${RegExp.escape(WRAPPER_FALLBACK_TEXT)}`,
+);
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -387,15 +396,22 @@ const checkSkills = (report) => {
   }
 };
 
-// A wrapper must say which file to read, by the skill's own name, and that the
-// file is the source of truth. The path in the intro line alone would let the
+// A wrapper must say which file to read, by the skill's own name, and, in the
+// same sentence or right after it, that the file is the source of truth and what
+// to do when it cannot be read. The path in the intro line alone would let the
 // line that is acted on point at another skill.
 const checkWrapperRead = (report, file, name, body) => {
   const text = body.replaceAll(/\s+/g, ' ');
   const readLine = `Read and follow \`${INSTALL_ROOT}/skills/${name}/SKILL.md\``;
-  if (!text.includes(readLine)) report(`${file}: must say: ${readLine}`);
-  if (!text.includes(WRAPPER_FALLBACK_TEXT))
-    report(`${file}: must say, word for word: "${WRAPPER_FALLBACK_TEXT}"`);
+  const start = text.indexOf(readLine);
+  if (start === -1) {
+    report(`${file}: must say: ${readLine}`);
+    return;
+  }
+  if (!WRAPPER_FALLBACK.test(text.slice(start + readLine.length)))
+    report(
+      `${file}: must say, word for word, right after its read line: "${WRAPPER_FALLBACK_TEXT}"`,
+    );
 };
 
 // A role adapter must make the role read its sources before it starts, stop when
@@ -450,10 +466,26 @@ const checkSkillWrappers = (report) => {
   }
 };
 
+// A `tools` or `disallowedTools` value must be text or a list of text; splitList
+// would drop anything else without a word.
+const checkToolListType = (report, file, key, value) => {
+  if (value === undefined) return;
+  const items = Array.isArray(value) ? value : [value];
+  if (!items.every((item) => isNonEmptyString(item)))
+    report(
+      `${file}: \`${key}\` must name tools as text, in a comma-separated string or a YAML list`,
+    );
+};
+
 // The tools of a Claude role: only the ones the toolkit uses, no write tool for a
 // read-only role, and Edit and Write for every other role.
 const checkClaudeTools = (report, file, role, fields) => {
+  checkToolListType(report, file, 'tools', fields.tools);
+  checkToolListType(report, file, 'disallowedTools', fields.disallowedTools);
   const tools = splitList(fields.tools);
+  for (const tool of REQUIRED_ROLE_TOOLS.get(role) ?? []) {
+    if (!tools.includes(tool)) report(`${file}: ${role} must keep \`${tool}\` in \`tools\``);
+  }
   for (const tool of tools) {
     if (!ROLE_TOOLS.has(tool))
       report(
@@ -603,14 +635,15 @@ const checkRoles = (report) => {
     codex,
     (role) => `agents/${role}.md: missing Codex adapter adapters/codex/agents/${role}.toml`,
   );
-  for (const role of [...READ_ONLY_ROLES, PLAN_ROLE]) {
+  for (const role of [...READ_ONLY_ROLES, PLAN_ROLE, ...REQUIRED_ROLE_TOOLS.keys()]) {
     if (!roles.includes(role)) report(`the check names ${role}, which is not a role in agents/`);
   }
 
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
-    // Claude Code skips a subagent file whose name it does not accept.
+    // The toolkit's own rule, as for skill names. Claude Code itself skips a
+    // subagent file only for a few of these names, such as one with a colon.
     if (!SKILL_NAME.test(role))
       report(`agents/${role}.md: role name must be lowercase letters, digits, and single hyphens`);
     const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;

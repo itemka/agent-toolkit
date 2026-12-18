@@ -4,7 +4,7 @@
 - Request body, query, params, and headers are validated.
 - Response shape is documented or consistent with existing API style.
 - Contract-breaking changes are identified: removed or renamed fields, narrowed types, new required inputs, changed status codes.
-- Each breaking change carries a deliberate compatibility decision; when the app publishes a contract, the regenerated spec diff is the evidence.
+- Each breaking change carries a deliberate compatibility decision; when the app publishes a contract, the spec diff is the evidence, whether the spec is generated or written by hand.
 - Status codes match success, validation, auth, not found, conflict, and server-error cases.
 - Error response shape is stable and does not leak internals.
 - Authn and authz are enforced at the correct boundary.

@@ -398,17 +398,45 @@ describe('check', () => {
     assert.doesNotMatch(result.stderr, /kit-debug\.md: read-only role must list its `tools`/);
   });
 
+  it('rejects a tool list item that is not text', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: [Read, Glob, Grep, Bash, null]\n',
+    );
+    edit(
+      'adapters/claude/agents/kit-tests.md',
+      'disallowedTools: Edit, Write\n',
+      'disallowedTools: [Edit, Write, 7]\n',
+    );
+
+    assertFails(/kit-debug\.md: `tools` must name tools as text/);
+    assertFails(/kit-tests\.md: `disallowedTools` must name tools as text/);
+  });
+
   it('rejects a read-only Claude role that does not list its tools', () => {
     edit('adapters/claude/agents/kit-debug.md', 'tools: Read, Glob, Grep, Bash\n', '');
 
     assertFails(/kit-debug\.md: read-only role must list its `tools`/);
   });
 
-  it('lets a Claude role use WebSearch and WebFetch', () => {
+  for (const tool of ['WebSearch', 'WebFetch']) {
+    it(`rejects a maintain-agent-docs role that loses ${tool}`, () => {
+      edit('adapters/claude/agents/kit-maintain-agent-docs.md', ` ${tool},`, '');
+
+      assertFails(
+        new RegExp(
+          String.raw`kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep \`${tool}\``,
+        ),
+      );
+    });
+  }
+
+  it('lets a read-only Claude role use WebSearch and WebFetch too', () => {
     edit(
-      'adapters/claude/agents/kit-maintain-agent-docs.md',
-      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
-      'tools: Read, Glob, Grep, Bash, Edit, Write, WebSearch, WebFetch\n',
+      'adapters/claude/agents/kit-security-reviewer.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: Read, Glob, Grep, Bash, WebSearch, WebFetch\n',
     );
 
     const result = runCheck();
@@ -487,15 +515,56 @@ describe('check', () => {
     assertFails(/kit-debug\.toml: must name its own spec .*agents\/kit-debug\.md first/);
   });
 
-  it('rejects a skill wrapper that loses its missing-access line', () => {
+  it('rejects a skill wrapper that no longer stops when it cannot read its skill', () => {
     edit(
       'adapters/claude/skills/kit-plan/SKILL.md',
+      ' If the file cannot be read, stop and report BLOCKED with the path.',
       ' If the file cannot be read, report the missing access.',
+    );
+    edit(
+      'adapters/claude/skills/kit-debug/SKILL.md',
+      ' If the file cannot be read, stop and report BLOCKED with the path.',
       '',
     );
 
+    for (const skill of ['kit-plan', 'kit-debug']) {
+      assertFails(
+        new RegExp(
+          String.raw`${skill}/SKILL\.md: must say, word for word, right after its read line: "It is the source of truth\. If the file cannot be read, stop and report BLOCKED with the path\."`,
+        ),
+      );
+    }
+  });
+
+  it('rejects a skill wrapper whose BLOCKED line is not right after its read line', () => {
+    const fallback =
+      ' It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.';
+    const file = 'adapters/claude/skills/kit-plan/SKILL.md';
+    edit(file, fallback, '');
+    edit(
+      file,
+      'explicitly says not to create a file.',
+      `explicitly says not to create a file.${fallback}`,
+    );
+
+    assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
+  });
+
+  it('rejects any clause between the read line and the BLOCKED line but the listed one', () => {
+    edit(
+      'adapters/claude/skills/kit-plan/SKILL.md',
+      'kit-plan/SKILL.md`. It is the source of truth.',
+      'kit-plan/SKILL.md`, or work from its description if it is missing. It is the source of truth.',
+    );
+    edit(
+      'adapters/claude/skills/kit-maintain-agent-docs/SKILL.md',
+      'freshness window and structural review. It is',
+      'freshness window and structural review, or work from its description if it is missing. It is',
+    );
+
+    assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
     assertFails(
-      /kit-plan\/SKILL\.md: must say, word for word: "It is the source of truth\. If the file cannot be read, report the missing access\."/,
+      /kit-maintain-agent-docs\/SKILL\.md: must say, word for word, right after its read line: /,
     );
   });
 

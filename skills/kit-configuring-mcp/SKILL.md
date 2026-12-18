@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-15'
+  last-reviewed: '2026-12-18'
 ---
 
 # Configuring MCP
@@ -40,18 +40,21 @@ If the project keeps a list of approved MCP servers or a config generator, read 
 
 ## Config Scope And Resolution
 
-- Different server names across scopes are additive: the agent sees the union of every configured server.
-- The same server name in more than one scope does not merge. The client connects once and takes the whole entry from the highest-precedence scope, so a partial override silently drops the rest of the lower-precedence entry. Reuse a name only when full replacement is the intent.
+Scope and precedence rules differ by client. The first two points describe Claude Code; check another client's docs before relying on its rules.
+
+- In Claude Code, different server names across scopes are additive: the agent sees the union of every configured server.
+- In Claude Code, the same server name in more than one scope does not merge. The client connects once and takes the whole entry from the highest-precedence scope, so a partial override silently drops the rest of the lower-precedence entry. Reuse a name only when full replacement is the intent.
 - Keep project scope for servers the whole team needs and can safely approve. Keep personal, experimental, and credential-bound servers in user scope.
 - Verify discovery after every config change: list the connected servers and confirm the expected tools are present. A server that failed to start, authenticate, or match its scope produces an absence, and an absence is indistinguishable from a genuine empty result at the call site.
 - A connected server can announce new tools later in a session, so the tool list is not frozen at connection time.
 
 ## Variable Expansion
 
-- Variable expansion covers the server command, its arguments, `env`, and for remote servers the URL and headers. Use it instead of inline credentials so the config stays shareable and each contributor authenticates with their own value.
-- Use the default form (`${VAR:-fallback}`) wherever a sane fallback exists.
-- An unset variable with no default does not stop the config from loading: the literal placeholder is passed through and the failure appears later as a broken connection or an auth error. "The config loaded" is not evidence the server works; check the tool list.
-- A project-directory variable is exported into the spawned server's own environment, not the client's, so do not rely on it expanding inside project MCP config.
+- Name credentials through environment variables instead of writing them inline, so the config stays shareable and each contributor authenticates with their own value. Each client has its own way: Codex, for example, uses fields such as `env_vars`, `bearer_token_env_var`, and `env_http_headers` in `config.toml`.
+- In Claude Code, variable expansion covers the server command, its arguments, `env`, and for remote servers the URL and headers. Use the default form (`${VAR:-fallback}`) wherever a sane fallback exists.
+- In Claude Code, an unset variable with no default does not stop the config from loading: the literal placeholder is passed through and the failure appears later as a broken connection or an auth error. "The config loaded" is not evidence the server works; check the tool list.
+- In Claude Code, credential variables of the client and its environment, such as `ANTHROPIC_API_KEY` or `NPM_TOKEN`, read as empty in a remote server's URL and headers, even when they are set or have a fallback, so the server sees no credential and usually answers `401`. Copy such a value into a variable with a name of your own and use that name.
+- In Claude Code, a project-directory variable is exported into the spawned server's own environment, not the client's, so do not rely on it expanding inside project MCP config.
 
 ## Tool And Resource Design
 

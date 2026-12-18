@@ -12,9 +12,10 @@ Shared agent skills, roles, checklists, and rules, with thin adapters for Claude
 - `adapters/claude/agents/kit-<name>.md` and `adapters/codex/agents/kit-<name>.toml` are the role
   adapters. Each one first reads its role spec, and the skill or checklist the role needs, before
   it starts the task. See Read-only roles below.
-- Every skill and role name starts with `kit-`, for example `/kit-plan` and `/kit-code-review`. This
-  makes a clash with your own skills and roles, or with the built-in ones, much less likely. The
-  check fails on a name without the prefix.
+- Every skill and role name starts with `kit-`, for example the `kit-plan` skill and the
+  `kit-debug` role. This makes a clash with your own skills and roles, or with the built-in ones,
+  much less likely. The check fails on a name without the prefix. To run a skill by name, type
+  `/kit-plan` in Claude Code, or `$kit-plan` in Codex, where `/skills` also lists them.
 - `AGENTS.md` holds the always-on rules. A session loads them once the installer has linked the
   file, or once you add the line the installer prints. See Install below.
 
@@ -100,6 +101,13 @@ How it stays safe:
   Codex to read that file, because Codex has no import syntax. Codex reads
   `~/.codex/AGENTS.override.md` instead of `~/.codex/AGENTS.md` when that file exists and is not
   empty, so the link has no effect while an override file is there.
+- If `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` was missing or empty, the installer makes it a
+  link to `AGENTS.md` in your clone. An edit to your user-level instructions then changes the
+  toolkit's `AGENTS.md`, and with it the rules for every project: editors write through the link,
+  and Claude Code's Edit and Write tools refuse to write through it and send Claude to the file it
+  points at. Do not put your own rules there. For your own rules, replace the link with a normal
+  file that holds the line from the point above and your rules under it. The installer leaves a file
+  with content alone.
 - The Claude skill wrappers and role adapters do not read any `AGENTS.md` themselves. Claude Code
   gets the toolkit rules through `~/.claude/CLAUDE.md`, so add the import line above if that file
   had content. In a project, a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` stops Claude
@@ -132,15 +140,18 @@ How it stays safe:
 
 ### Let Claude Code read the toolkit
 
-Whether Claude Code asks before it reads files outside its working directories, which are the
-folder you start it in and any folder you add, depends on its permission mode. Manual mode
-(`default`) asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without
-asking, and recent versions start interactive sessions in it, so you may never see the question. The
-skills and roles read their source files from the toolkit folder, so in another project they run
-into this. To pre-approve those reads for all projects, add two rules to `permissions.allow` in
-`~/.claude/settings.json`: one for the install location and one for your clone. You need both,
-because the install location is a link to your clone, and Claude Code allows a read through a link
-only when both the link path and the real path match a rule.
+Whether Claude Code asks before it reads files outside its working directories, which are the folder
+you start it in and any folder you add, depends on its permission mode. Manual mode (`default`)
+asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking.
+Recent versions start terminal and VS Code sessions in auto mode, so you may never see the question
+there. The desktop app can start in another mode. `claude -p` starts in Manual mode unless your
+settings or flags choose another, and it cannot ask, so in Manual mode the read is refused unless an
+allow rule, a hook, or `--permission-prompt-tool` approves it. The skills and roles read their
+source files from the toolkit folder, so in another project they run into this. To pre-approve those
+reads for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
+the install location and one for your clone. You need both, because the install location is a link
+to your clone, and Claude Code allows a read through a link only when both the link path and the
+real path match a rule.
 
 ```json
 {
@@ -159,13 +170,26 @@ folder. For a folder anywhere else, start the absolute path with two slashes, fo
 `//opt/agent-toolkit`, because a path with one leading `/` points inside `~/.claude/`.
 
 The rules are optional, and the installer never reads or changes settings, so you add them
-yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role reports
-the missing access.
+yourself. Without them, a mode that asks will ask. If the read is refused, the skill or role stops
+and reports `BLOCKED` with the path.
 
 If `permissions.blockReadsOutsideWorkingDirectories` is `true`, no `Read` rule lets these reads
 through, in any mode. Add the two folders to `permissions.additionalDirectories` in your user
 settings instead. That also makes them working directories, so edits there follow your permission
-mode.
+mode. Write plain absolute paths in this list, with your own home folder and clone path. The `//`
+form belongs to permission rules such as `Read` and `Edit` rules, not to this list, and the Claude
+Code docs do not say that `~` works here.
+
+```json
+{
+  "permissions": {
+    "additionalDirectories": [
+      "/Users/you/.local/share/agent-toolkit",
+      "/Users/you/code/agent-toolkit"
+    ]
+  }
+}
+```
 
 ### Update or remove
 
@@ -186,8 +210,11 @@ git pull
 ./install.sh --uninstall # remove everything the installer made
 ```
 
-Running it from another clone of agent-toolkit moves `current` to that clone. Then replace the old
-clone path in your `Read` rule, or in your `additionalDirectories` entry, with the new one.
+Running it from another clone of agent-toolkit moves `current` to that clone. Both tools share
+`current`, so this happens even with `--tool claude` or `--tool codex`. When you switch clones, run
+it again for each tool you installed. Otherwise, after a run with `--tool claude`, Codex uses skills
+from the new clone and role copies from the old one. Then replace the old clone path in your `Read`
+rule, or in your `additionalDirectories` entry, with the new one.
 
 ### The whole picture
 
@@ -217,8 +244,9 @@ symbolic link.
 ```
 
 The adapters and skills read their source through `current`, so an edit in the toolkit folder
-reaches every project at once. The Codex role files are copies, so run the installer again after you
-change one. Nothing else in your home folder changes.
+reaches every project the next time a session reads the file. A session that is already open can
+keep what it loaded, so start a new session to test a change. The Codex role files are copies, so
+run the installer again after you change one. Nothing else in your home folder changes.
 
 ## Commands
 
@@ -250,13 +278,15 @@ files. It verifies:
   right names and descriptions, and both adapters of a role point at the same toolkit files;
 - every role adapter tells the role to read its sources before it starts and to stop and report
   `BLOCKED` when a read fails, names its own spec first, and, for the plan role, also reads the plan
-  template; every skill wrapper reads its own skill and reports missing access;
+  template; every skill wrapper reads its own skill and, right after that line, says to stop and
+  report `BLOCKED` when the read fails;
 - read-only Claude roles keep `disallowedTools: Edit, Write` and an explicit `tools` list, and end
   with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
   word for word; the plan role keeps its "only the plan file" paragraph in both clients;
 - Claude adapters set only the frontmatter keys and tools the toolkit uses, so `allowed-tools`,
-  `permissionMode`, `hooks`, and `NotebookEdit` fail; no Codex role sets `sandbox_mode`,
-  `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
+  `permissionMode`, `hooks`, and `NotebookEdit` fail, and the maintain-agent-docs role keeps
+  `WebSearch` and `WebFetch`; no Codex role sets `sandbox_mode`, `approval_policy`,
+  `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

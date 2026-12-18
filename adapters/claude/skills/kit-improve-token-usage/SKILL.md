@@ -10,5 +10,5 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/kit-
 
 When this skill is selected:
 
-1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-improve-token-usage/SKILL.md`. It is the source of truth. If the file cannot be read, report the missing access.
+1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-improve-token-usage/SKILL.md`. It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.
 2. Investigation and planning only — do not edit source, config, or instruction files.
