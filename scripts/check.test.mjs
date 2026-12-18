@@ -420,6 +420,21 @@ describe('check', () => {
     assertFails(/kit-debug\.md: read-only role must list its `tools`/);
   });
 
+  it('rejects a maintain-agent-docs role that loses WebSearch or WebFetch', () => {
+    edit(
+      'adapters/claude/agents/kit-maintain-agent-docs.md',
+      'tools: Read, Glob, Grep, Bash, WebSearch, WebFetch, Edit, Write\n',
+      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
+    );
+
+    assertFails(
+      /kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep `WebSearch` in `tools`/,
+    );
+    assertFails(
+      /kit-maintain-agent-docs\.md: kit-maintain-agent-docs must keep `WebFetch` in `tools`/,
+    );
+  });
+
   it('lets a read-only Claude role use WebSearch and WebFetch too', () => {
     edit(
       'adapters/claude/agents/kit-security-reviewer.md',

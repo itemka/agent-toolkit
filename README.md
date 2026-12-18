@@ -283,8 +283,9 @@ files. It verifies:
   with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
   word for word; the plan role keeps its "only the plan file" paragraph in both clients;
 - Claude adapters set only the frontmatter keys and tools the toolkit uses, so `allowed-tools`,
-  `permissionMode`, `hooks`, and `NotebookEdit` fail; no Codex role sets `sandbox_mode`,
-  `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
+  `permissionMode`, `hooks`, and `NotebookEdit` fail, and the maintain-agent-docs role keeps
+  `WebSearch` and `WebFetch`; no Codex role sets `sandbox_mode`, `approval_policy`,
+  `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

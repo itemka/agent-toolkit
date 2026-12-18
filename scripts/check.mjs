@@ -91,6 +91,10 @@ const ROLE_TOOLS = new Set([
   ...WRITE_TOOLS,
 ]);
 
+// Tools a Claude role must keep, because its workflow needs them: the
+// maintain-agent-docs workflow fetches current official docs.
+const REQUIRED_ROLE_TOOLS = new Map([['kit-maintain-agent-docs', ['WebSearch', 'WebFetch']]]);
+
 // The only frontmatter keys an adapter may set. The adapters are installed for
 // the user, so they act in every project: `allowed-tools` would pre-approve
 // tools while a skill runs, and `permissionMode`, `hooks`, or `mcpServers` would
@@ -479,6 +483,9 @@ const checkClaudeTools = (report, file, role, fields) => {
   checkToolListType(report, file, 'tools', fields.tools);
   checkToolListType(report, file, 'disallowedTools', fields.disallowedTools);
   const tools = splitList(fields.tools);
+  for (const tool of REQUIRED_ROLE_TOOLS.get(role) ?? []) {
+    if (!tools.includes(tool)) report(`${file}: ${role} must keep \`${tool}\` in \`tools\``);
+  }
   for (const tool of tools) {
     if (!ROLE_TOOLS.has(tool))
       report(
@@ -628,7 +635,7 @@ const checkRoles = (report) => {
     codex,
     (role) => `agents/${role}.md: missing Codex adapter adapters/codex/agents/${role}.toml`,
   );
-  for (const role of [...READ_ONLY_ROLES, PLAN_ROLE]) {
+  for (const role of [...READ_ONLY_ROLES, PLAN_ROLE, ...REQUIRED_ROLE_TOOLS.keys()]) {
     if (!roles.includes(role)) report(`the check names ${role}, which is not a role in agents/`);
   }
 
