@@ -145,12 +145,13 @@ you start it in and any folder you add, depends on its permission mode. Manual m
 asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking.
 Recent versions start terminal and VS Code sessions in auto mode, so you may never see the question
 there. The desktop app can start in another mode. `claude -p` starts in Manual mode unless your
-settings choose another, and it cannot ask, so in Manual mode the read is refused unless a rule
-allows it. The skills and roles read their source files from the toolkit folder, so in another
-project they run into this. To pre-approve those reads for all projects, add two rules to
-`permissions.allow` in `~/.claude/settings.json`: one for the install location and one for your
-clone. You need both, because the install location is a link to your clone, and Claude Code allows a
-read through a link only when both the link path and the real path match a rule.
+settings or flags choose another, and it cannot ask, so in Manual mode the read is refused unless an
+allow rule, a hook, or `--permission-prompt-tool` approves it. The skills and roles read their
+source files from the toolkit folder, so in another project they run into this. To pre-approve those
+reads for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for
+the install location and one for your clone. You need both, because the install location is a link
+to your clone, and Claude Code allows a read through a link only when both the link path and the
+real path match a rule.
 
 ```json
 {
@@ -210,9 +211,9 @@ git pull
 
 Running it from another clone of agent-toolkit moves `current` to that clone. Both tools share
 `current`, so this happens even with `--tool claude` or `--tool codex`. When you switch clones, run
-it for each tool you set up. Otherwise, after a run with `--tool claude`, Codex uses skills from the
-new clone and role copies from the old one. Then replace the old clone path in your `Read` rule, or
-in your `additionalDirectories` entry, with the new one.
+it again for each tool you installed. Otherwise, after a run with `--tool claude`, Codex uses skills
+from the new clone and role copies from the old one. Then replace the old clone path in your `Read`
+rule, or in your `additionalDirectories` entry, with the new one.
 
 ### The whole picture
 
