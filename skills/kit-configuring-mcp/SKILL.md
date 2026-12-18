@@ -53,6 +53,7 @@ Scope and precedence rules differ by client. The first two points describe Claud
 - Name credentials through environment variables instead of writing them inline, so the config stays shareable and each contributor authenticates with their own value. Each client has its own way: Codex, for example, uses fields such as `env_vars`, `bearer_token_env_var`, and `env_http_headers` in `config.toml`.
 - In Claude Code, variable expansion covers the server command, its arguments, `env`, and for remote servers the URL and headers. Use the default form (`${VAR:-fallback}`) wherever a sane fallback exists.
 - In Claude Code, an unset variable with no default does not stop the config from loading: the literal placeholder is passed through and the failure appears later as a broken connection or an auth error. "The config loaded" is not evidence the server works; check the tool list.
+- In Claude Code, credential variables of the client and its environment, such as `ANTHROPIC_API_KEY` or `NPM_TOKEN`, read as empty in a remote server's URL and headers, even when they are set or have a fallback, so the server sees no credential and usually answers `401`. Copy such a value into a variable with a name of your own and use that name.
 - In Claude Code, a project-directory variable is exported into the spawned server's own environment, not the client's, so do not rely on it expanding inside project MCP config.
 
 ## Tool And Resource Design

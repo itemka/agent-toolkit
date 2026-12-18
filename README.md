@@ -177,7 +177,8 @@ If `permissions.blockReadsOutsideWorkingDirectories` is `true`, no `Read` rule l
 through, in any mode. Add the two folders to `permissions.additionalDirectories` in your user
 settings instead. That also makes them working directories, so edits there follow your permission
 mode. Write plain absolute paths in this list, with your own home folder and clone path. The `//`
-form is only for `Read` rules, and the Claude Code docs do not say that `~` works here.
+form belongs to permission rules such as `Read` and `Edit` rules, not to this list, and the Claude
+Code docs do not say that `~` works here.
 
 ```json
 {
