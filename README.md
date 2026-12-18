@@ -88,6 +88,10 @@ How it stays safe:
   never linked as a whole.
 - It checks every destination before it writes anything. If one already exists and is not in the
   manifest, it stops and changes nothing, and lists every blocked destination.
+- It installs only skills and roles whose names start with `kit-`, as they are on disk in your
+  clone. It skips any other name and says so. A `kit-` draft is installed even if Git does not
+  track it, and `npm run check` skips untracked files, so do not keep one in the clone you install
+  from.
 - It checks paths, not names. Claude Code and Codex know a role by its `name` field, so a role of
   yours in a file with another name can still use a `kit-` name. Check your own roles for a
   duplicate name.
@@ -240,12 +244,19 @@ untracked files sit in the toolkit folders, and stops with a clear message when 
 files. It verifies:
 
 - skill frontmatter is YAML with spec-only keys, and each name matches its directory;
-- every skill and role name starts with `kit-`;
+- every skill and role name starts with `kit-` and uses only lowercase letters, digits, and single
+  hyphens;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
   right names and descriptions, and both adapters of a role point at the same toolkit files;
-- read-only Claude roles keep `disallowedTools: Edit, Write`, read-only Codex roles say they stay
-  read-only, and no Codex role sets `sandbox_mode`, `approval_policy`, `model_provider`, or
-  `mcp_servers`, which Codex ignores in a role file;
+- every role adapter tells the role to read its sources before it starts and to stop and report
+  `BLOCKED` when a read fails, names its own spec first, and, for the plan role, also reads the plan
+  template; every skill wrapper reads its own skill and reports missing access;
+- read-only Claude roles keep `disallowedTools: Edit, Write` and an explicit `tools` list, and end
+  with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
+  word for word; the plan role keeps its "only the plan file" paragraph in both clients;
+- Claude adapters set only the frontmatter keys and tools the toolkit uses, so `allowed-tools`,
+  `permissionMode`, `hooks`, and `NotebookEdit` fail; no Codex role sets `sandbox_mode`,
+  `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

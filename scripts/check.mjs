@@ -5,9 +5,11 @@
 // 2. Every skill has exactly one Claude wrapper, and every wrapper points at its
 //    source under the toolkit install location.
 // 3. Every role starts with `kit-` and has exactly one Claude adapter and one
-//    Codex adapter that point at their source and keep the role's name. Claude
-//    adapters keep their read-only controls, and Codex adapters set no key that
-//    Codex ignores in a role file.
+//    Codex adapter that point at their source and keep the role's name. Every
+//    adapter keeps the wording that makes it read its sources first and stop when
+//    it cannot. Claude adapters keep their read-only controls, set only the
+//    frontmatter keys and tools the toolkit uses, and Codex adapters set no key
+//    that Codex ignores in a role file.
 // 4. Every relative Markdown link resolves, templates included.
 // 5. AGENTS.md, the always-on rules that the installer links, exists.
 // 6. README.md lists every toolkit file, and nothing that no longer exists.
@@ -76,11 +78,47 @@ const READ_ONLY_ROLES = new Set([
   'kit-tests',
 ]);
 const WRITE_TOOLS = ['Edit', 'Write'];
+// The only tools a Claude role may name. `NotebookEdit` is left out on purpose,
+// because it writes files, and so is every MCP tool. A read-only role must name
+// its tools, because a role that does not inherits all of them.
+const ROLE_TOOLS = new Set([
+  'Read',
+  'Glob',
+  'Grep',
+  'Bash',
+  'WebSearch',
+  'WebFetch',
+  ...WRITE_TOOLS,
+]);
+
+// The only frontmatter keys an adapter may set. The adapters are installed for
+// the user, so they act in every project: `allowed-tools` would pre-approve
+// tools while a skill runs, and `permissionMode`, `hooks`, or `mcpServers` would
+// change what a role may do.
+const WRAPPER_KEYS = new Set(['argument-hint', 'description', 'name']);
+const CLAUDE_ROLE_KEYS = new Set(['description', 'disallowedTools', 'model', 'name', 'tools']);
+
+// The role that writes a plan file, and may write nothing else, and the template
+// that both of its adapters must have it read.
+const PLAN_ROLE = 'kit-plan';
+const PLAN_TEMPLATE = 'skills/kit-plan/plan-file-template.md';
+const CLAUDE_PLAN_TEXT =
+  'Edit and Write only the plan file. Do not edit, create, or delete any other file, ' +
+  'and use Bash only for inspection and safe validation commands.';
+const CODEX_PLAN_TEXT =
+  'Write only the plan file. Do not edit, create, or delete any other file, ' +
+  'and use shell commands only for inspection and safe validation.';
+
+// In Claude Code a read-only role has no Edit or Write tool, but Bash can still
+// change files, so this sentence is what keeps it from doing so.
+const CLAUDE_READ_ONLY_TEXT =
+  'You have no Edit or Write tool. Bash can still change files, so use it only for ' +
+  'inspection and safe validation commands, never to edit, create, or delete files.';
 
 // Codex has no per-role read-only control, so these sentences in a read-only
 // role's instructions are all that keeps it from writing. The whole text is
-// required, so the sentences themselves cannot be weakened, for example with
-// "unless the user asks". A role can still add more text after them.
+// required, as the last paragraph, so the sentences cannot be weakened, for
+// example with "unless the user asks", and nothing can follow them to undo them.
 const CODEX_READ_ONLY_TEXT =
   'Stay read-only: do not edit, create, or delete files, even when the sandbox allows it. ' +
   'Use shell commands only for inspection and safe validation.';
@@ -95,6 +133,27 @@ const IGNORED_CODEX_ROLE_KEYS = [
   'model_provider',
   'mcp_servers',
 ];
+
+// What a role adapter must say so that the role reads its sources before it
+// starts and stops when it cannot. The laptop tests showed that this wording
+// works, so a later edit must not lose it. A role that reads one file says "it"
+// and "the read", a role that reads several says "them" and "a read".
+const ROLE_READ_RULES = [
+  [/Before anything else, read /, '"Before anything else, read ..."'],
+  [
+    /Do not start the task until you have read (?:them|it), then follow (?:them|it)\./,
+    '"Do not start the task until you have read them, then follow them."',
+  ],
+  [
+    /If (?:a|the) read fails, stop and report BLOCKED with the path\./,
+    '"If a read fails, stop and report BLOCKED with the path."',
+  ],
+];
+
+// What a skill wrapper must say after the path of its source. The path itself is
+// checked against the skill's name.
+const WRAPPER_FALLBACK_TEXT =
+  'It is the source of truth. If the file cannot be read, report the missing access.';
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];
 
@@ -225,13 +284,17 @@ const readFrontmatter = (relativePath) => {
   return { body: text.slice(match[0].length), fields };
 };
 
-const splitList = (value) =>
-  typeof value === 'string'
-    ? value
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean)
-    : [];
+// A `tools` or `disallowedTools` value. Claude Code reads a comma-separated
+// string and a YAML list alike, so both are accepted.
+const splitList = (value) => {
+  let items = [];
+  if (Array.isArray(value)) items = value;
+  else if (typeof value === 'string') items = value.split(',');
+  return items
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
 
 // The toolkit paths that adapter instructions name under the install location,
 // normalized, so two spellings of one path count as the same file.
@@ -240,6 +303,23 @@ const installReferences = (instructions) => [
     [...instructions.matchAll(INSTALL_REFERENCE)].map((match) => normalizePath(match[1] ?? '')),
   ),
 ];
+
+// The paragraphs of a text, each with its whitespace collapsed to single spaces,
+// so a sentence that a file wraps over two lines still compares equal.
+const paragraphsOf = (text) =>
+  text
+    .split(/\r?\n\s*\n/)
+    .map((paragraph) => paragraph.replaceAll(/\s+/g, ' ').trim())
+    .filter((paragraph) => paragraph !== '');
+
+const checkAllowedKeys = (report, file, fields, allowed, owner) => {
+  for (const key of Object.keys(fields)) {
+    if (!allowed.has(key))
+      report(
+        `${file}: \`${key}\` is not allowed in ${owner}; allowed keys: ${[...allowed].join(', ')}`,
+      );
+  }
+};
 
 // Shared by every adapter: thin, pointing at an existing toolkit file, and free
 // of pointers to the old `.agents/`, `.claude/`, or `.codex/` locations. `text`
@@ -307,6 +387,31 @@ const checkSkills = (report) => {
   }
 };
 
+// A wrapper must say which file to read, by the skill's own name, and that the
+// file is the source of truth. The path in the intro line alone would let the
+// line that is acted on point at another skill.
+const checkWrapperRead = (report, file, name, body) => {
+  const text = body.replaceAll(/\s+/g, ' ');
+  const readLine = `Read and follow \`${INSTALL_ROOT}/skills/${name}/SKILL.md\``;
+  if (!text.includes(readLine)) report(`${file}: must say: ${readLine}`);
+  if (!text.includes(WRAPPER_FALLBACK_TEXT))
+    report(`${file}: must say, word for word: "${WRAPPER_FALLBACK_TEXT}"`);
+};
+
+// A role adapter must make the role read its sources before it starts, stop when
+// it cannot, and name its own spec first.
+const checkRoleRead = (report, file, role, instructions) => {
+  const text = instructions.replaceAll(/\s+/g, ' ');
+  for (const [pattern, wording] of ROLE_READ_RULES) {
+    if (!pattern.test(text)) report(`${file}: must say ${wording}`);
+  }
+  const references = installReferences(instructions);
+  if (references[0] !== `agents/${role}.md`)
+    report(`${file}: must name its own spec ${INSTALL_ROOT}/agents/${role}.md first`);
+  if (role === PLAN_ROLE && !references.includes(PLAN_TEMPLATE))
+    report(`${file}: plan role must read the plan template ${INSTALL_ROOT}/${PLAN_TEMPLATE}`);
+};
+
 const checkSkillWrappers = (report) => {
   const skills = dirNames('skills');
   const wrappers = dirNames('adapters/claude/skills');
@@ -332,6 +437,7 @@ const checkSkillWrappers = (report) => {
     if (fields.name !== name) report(`${file}: \`name\` must equal the directory name \`${name}\``);
     if (!isNonEmptyString(fields.description))
       report(`${file}: \`description\` must be a non-empty string`);
+    checkAllowedKeys(report, file, fields, WRAPPER_KEYS, 'a skill wrapper');
 
     const source = `skills/${name}/SKILL.md`;
     if (exists(source)) {
@@ -340,7 +446,58 @@ const checkSkillWrappers = (report) => {
         report(`${file}: \`description\` must equal the one in ${source}`);
     }
     checkAdapterText(report, file, { instructions: body, source, text: read(file) });
+    checkWrapperRead(report, file, name, body);
   }
+};
+
+// The tools of a Claude role: only the ones the toolkit uses, no write tool for a
+// read-only role, and Edit and Write for every other role.
+const checkClaudeTools = (report, file, role, fields) => {
+  const tools = splitList(fields.tools);
+  for (const tool of tools) {
+    if (!ROLE_TOOLS.has(tool))
+      report(
+        `${file}: \`tools\` lists \`${tool}\`, which no toolkit role uses; allowed tools: ${[...ROLE_TOOLS].join(', ')}`,
+      );
+  }
+  if (!READ_ONLY_ROLES.has(role)) {
+    if (fields.disallowedTools !== undefined)
+      report(`${file}: only read-only roles set \`disallowedTools\``);
+    for (const tool of WRITE_TOOLS) {
+      if (!tools.includes(tool)) report(`${file}: write role must grant \`${tool}\` in \`tools\``);
+    }
+    return;
+  }
+  if (tools.length === 0)
+    report(
+      `${file}: read-only role must list its \`tools\`; without them it inherits every tool, including the ones that write`,
+    );
+  const disallowed = splitList(fields.disallowedTools);
+  for (const tool of WRITE_TOOLS) {
+    if (!disallowed.includes(tool))
+      report(`${file}: read-only role must list \`${tool}\` in \`disallowedTools\``);
+    if (tools.includes(tool))
+      report(`${file}: read-only role must not grant \`${tool}\` in \`tools\``);
+  }
+};
+
+// What a role's instructions must say about writing: the read-only text, as the
+// last paragraph, for a read-only role, and nowhere for any other role, even
+// inside a longer paragraph. The plan role must also keep its own limit.
+// `texts` holds the wording of the client the adapter is for.
+const checkWriteText = (report, file, role, instructions, texts) => {
+  const paragraphs = paragraphsOf(instructions);
+  const collapsed = paragraphs.join(' ');
+  if (READ_ONLY_ROLES.has(role)) {
+    if (paragraphs.at(-1) !== texts.readOnly)
+      report(
+        `${file}: read-only role must say, word for word, as its last paragraph: "${texts.readOnly}"`,
+      );
+  } else if (collapsed.includes(texts.readOnly)) {
+    report(`${file}: only read-only roles say "${texts.readOnly}"`);
+  }
+  if (role === PLAN_ROLE && !paragraphs.includes(texts.plan))
+    report(`${file}: plan role must say, word for word, as a paragraph: "${texts.plan}"`);
 };
 
 const checkClaudeRole = (report, role) => {
@@ -354,27 +511,18 @@ const checkClaudeRole = (report, role) => {
   if (!isNonEmptyString(fields.description))
     report(`${file}: \`description\` must be a non-empty string`);
 
-  const tools = splitList(fields.tools);
-  const disallowed = splitList(fields.disallowedTools);
-  if (READ_ONLY_ROLES.has(role)) {
-    for (const tool of WRITE_TOOLS) {
-      if (!disallowed.includes(tool))
-        report(`${file}: read-only role must list \`${tool}\` in \`disallowedTools\``);
-      if (tools.includes(tool))
-        report(`${file}: read-only role must not grant \`${tool}\` in \`tools\``);
-    }
-  } else {
-    if (fields.disallowedTools !== undefined)
-      report(`${file}: only read-only roles set \`disallowedTools\``);
-    for (const tool of WRITE_TOOLS) {
-      if (!tools.includes(tool)) report(`${file}: write role must grant \`${tool}\` in \`tools\``);
-    }
-  }
+  checkAllowedKeys(report, file, fields, CLAUDE_ROLE_KEYS, 'a Claude role');
+  checkClaudeTools(report, file, role, fields);
+  checkWriteText(report, file, role, body, {
+    plan: CLAUDE_PLAN_TEXT,
+    readOnly: CLAUDE_READ_ONLY_TEXT,
+  });
   checkAdapterText(report, file, {
     instructions: body,
     source: `agents/${role}.md`,
     text: read(file),
   });
+  checkRoleRead(report, file, role, body);
   return { description: fields.description, references: installReferences(body) };
 };
 
@@ -394,11 +542,10 @@ const checkCodexRole = (report, role) => {
     report(`${file}: \`developer_instructions\` must be a non-empty string`);
 
   const instructions = String(toml.developer_instructions ?? '');
-  const saysReadOnly = instructions.replaceAll(/\s+/g, ' ').includes(CODEX_READ_ONLY_TEXT);
-  if (READ_ONLY_ROLES.has(role) && !saysReadOnly)
-    report(`${file}: read-only role must say, word for word: "${CODEX_READ_ONLY_TEXT}"`);
-  if (!READ_ONLY_ROLES.has(role) && saysReadOnly)
-    report(`${file}: only read-only roles say "${CODEX_READ_ONLY_TEXT}"`);
+  checkWriteText(report, file, role, instructions, {
+    plan: CODEX_PLAN_TEXT,
+    readOnly: CODEX_READ_ONLY_TEXT,
+  });
   for (const key of IGNORED_CODEX_ROLE_KEYS) {
     if (Object.hasOwn(toml, key))
       report(
@@ -410,6 +557,7 @@ const checkCodexRole = (report, role) => {
     source: `agents/${role}.md`,
     text: read(file),
   });
+  checkRoleRead(report, file, role, instructions);
   return { description: toml.description, references: installReferences(instructions) };
 };
 
@@ -455,14 +603,16 @@ const checkRoles = (report) => {
     codex,
     (role) => `agents/${role}.md: missing Codex adapter adapters/codex/agents/${role}.toml`,
   );
-  for (const role of READ_ONLY_ROLES) {
-    if (!roles.includes(role))
-      report(`read-only list names ${role}, which is not a role in agents/`);
+  for (const role of [...READ_ONLY_ROLES, PLAN_ROLE]) {
+    if (!roles.includes(role)) report(`the check names ${role}, which is not a role in agents/`);
   }
 
   for (const role of roles) {
     if (!role.startsWith(NAME_PREFIX))
       report(`agents/${role}.md: role name must start with \`${NAME_PREFIX}\``);
+    // Claude Code skips a subagent file whose name it does not accept.
+    if (!SKILL_NAME.test(role))
+      report(`agents/${role}.md: role name must be lowercase letters, digits, and single hyphens`);
     const claudeRole = claude.includes(role) ? checkClaudeRole(report, role) : undefined;
     const codexRole = codex.includes(role) ? checkCodexRole(report, role) : undefined;
     if (claudeRole !== undefined && codexRole !== undefined)
