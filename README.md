@@ -104,9 +104,10 @@ How it stays safe:
 - If `~/.claude/CLAUDE.md` or `~/.codex/AGENTS.md` was missing or empty, the installer makes it a
   link to `AGENTS.md` in your clone. An edit to your user-level instructions then changes the
   toolkit's `AGENTS.md`, and with it the rules for every project: editors write through the link,
-  and Claude Code's Edit and Write tools edit the file the link points at. Do not put your own
-  rules there. For your own rules, replace the link with a normal file that holds the line from
-  the point above and your rules under it. The installer leaves a file with content alone.
+  and Claude Code's Edit and Write tools refuse to write through it and send Claude to the file it
+  points at. Do not put your own rules there. For your own rules, replace the link with a normal
+  file that holds the line from the point above and your rules under it. The installer leaves a file
+  with content alone.
 - The Claude skill wrappers and role adapters do not read any `AGENTS.md` themselves. Claude Code
   gets the toolkit rules through `~/.claude/CLAUDE.md`, so add the import line above if that file
   had content. In a project, a `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` stops Claude
@@ -139,17 +140,17 @@ How it stays safe:
 
 ### Let Claude Code read the toolkit
 
-Whether Claude Code asks before it reads files outside its working directories, which are the
-folder you start it in and any folder you add, depends on its permission mode. Manual mode
-(`default`) asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without
-asking. Recent versions start terminal and VS Code sessions in auto mode, so you may never see the
-question there. The desktop app and `claude -p` can start in another mode, and `claude -p` cannot
-ask, so there the read is refused unless a rule allows it. The skills and roles read their source
-files from the toolkit folder, so in another project they run into this. To pre-approve those reads
-for all projects, add two rules to `permissions.allow` in `~/.claude/settings.json`: one for the
-install location and one for your clone. You need both, because the install location is a link to
-your clone, and Claude Code allows a read through a link only when both the link path and the real
-path match a rule.
+Whether Claude Code asks before it reads files outside its working directories, which are the folder
+you start it in and any folder you add, depends on its permission mode. Manual mode (`default`)
+asks, and `dontAsk` mode refuses unless a rule allows the read. Auto mode reads without asking.
+Recent versions start terminal and VS Code sessions in auto mode, so you may never see the question
+there. The desktop app can start in another mode. `claude -p` starts in Manual mode unless your
+settings choose another, and it cannot ask, so in Manual mode the read is refused unless a rule
+allows it. The skills and roles read their source files from the toolkit folder, so in another
+project they run into this. To pre-approve those reads for all projects, add two rules to
+`permissions.allow` in `~/.claude/settings.json`: one for the install location and one for your
+clone. You need both, because the install location is a link to your clone, and Claude Code allows a
+read through a link only when both the link path and the real path match a rule.
 
 ```json
 {
@@ -209,9 +210,9 @@ git pull
 
 Running it from another clone of agent-toolkit moves `current` to that clone. Both tools share
 `current`, so this happens even with `--tool claude` or `--tool codex`. When you switch clones, run
-it for both tools, or Codex uses skills from the new clone and role copies from the old one. Then
-replace the old clone path in your `Read` rule, or in your `additionalDirectories` entry, with the
-new one.
+it for each tool you set up. Otherwise, after a run with `--tool claude`, Codex uses skills from the
+new clone and role copies from the old one. Then replace the old clone path in your `Read` rule, or
+in your `additionalDirectories` entry, with the new one.
 
 ### The whole picture
 
