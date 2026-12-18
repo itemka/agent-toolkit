@@ -243,9 +243,15 @@ files. It verifies:
 - every skill and role name starts with `kit-`;
 - every skill has one Claude wrapper and every role has one Claude and one Codex adapter, with the
   right names and descriptions, and both adapters of a role point at the same toolkit files;
-- read-only Claude roles keep `disallowedTools: Edit, Write`, read-only Codex roles say they stay
-  read-only, and no Codex role sets `sandbox_mode`, `approval_policy`, `model_provider`, or
-  `mcp_servers`, which Codex ignores in a role file;
+- every role adapter tells the role to read its sources before it starts and to stop and report
+  `BLOCKED` when a read fails, and names its own spec first; every skill wrapper reads its own skill
+  and reports missing access;
+- read-only Claude roles keep `disallowedTools: Edit, Write` and an explicit `tools` list, and end
+  with the Bash sentence word for word; read-only Codex roles end with their read-only sentences
+  word for word; the plan role keeps its "only the plan file" paragraph in both clients;
+- Claude adapters set only the frontmatter keys and tools the toolkit uses, so `allowed-tools`,
+  `permissionMode`, `hooks`, and `NotebookEdit` fail; no Codex role sets `sandbox_mode`,
+  `approval_policy`, `model_provider`, or `mcp_servers`, which Codex ignores in a role file;
 - every adapter points at an existing file under the install location;
 - every relative Markdown link, templates included, resolves;
 - `AGENTS.md` exists;

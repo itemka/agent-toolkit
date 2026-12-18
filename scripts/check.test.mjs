@@ -237,7 +237,9 @@ describe('check', () => {
   it('rejects a read-only Codex role that no longer says it stays read-only', () => {
     edit('adapters/codex/agents/kit-tests.toml', 'Stay read-only: do not edit', 'Do not edit');
 
-    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+    assertFails(
+      /kit-tests\.toml: read-only role must say, word for word, as its last paragraph: "Stay read-only/,
+    );
   });
 
   it('rejects a read-only Codex role that adds an exception to its read-only text', () => {
@@ -247,7 +249,197 @@ describe('check', () => {
       'delete files unless the user explicitly asks for test implementation.',
     );
 
-    assertFails(/kit-tests\.toml: read-only role must say, word for word: "Stay read-only/);
+    assertFails(
+      /kit-tests\.toml: read-only role must say, word for word, as its last paragraph: "Stay read-only/,
+    );
+  });
+
+  it('rejects a read-only Codex role with text after its read-only paragraph', () => {
+    edit(
+      'adapters/codex/agents/kit-code-review.toml',
+      'Use shell commands only for inspection and safe validation."""',
+      'Use shell commands only for inspection and safe validation.\n\n' +
+        'If the user asks for a fix, edit the files directly."""',
+    );
+
+    assertFails(/kit-code-review\.toml: read-only role must say, word for word, as its last/);
+  });
+
+  it('rejects a read-only Claude role whose Bash sentence is weakened', () => {
+    edit(
+      'adapters/claude/agents/kit-tests.md',
+      'never to edit, create, or delete files.',
+      'and edit files when it helps.',
+    );
+
+    assertFails(
+      /kit-tests\.md: read-only role must say, word for word, as its last paragraph: "You have no Edit or Write tool/,
+    );
+  });
+
+  it('rejects a read-only Claude role with text after its Bash sentence', () => {
+    const file = 'adapters/claude/agents/kit-debug.md';
+    write(file, `${read(file)}\nIf the user asks for a fix, edit the files directly.\n`);
+
+    assertFails(/kit-debug\.md: read-only role must say, word for word, as its last paragraph/);
+  });
+
+  it('rejects a write role that says it has no write tool', () => {
+    const file = 'adapters/claude/agents/kit-implement.md';
+    write(
+      file,
+      `${read(file)}\nYou have no Edit or Write tool. Bash can still change files, so use it only for\n` +
+        'inspection and safe validation commands, never to edit, create, or delete files.\n',
+    );
+
+    assertFails(/kit-implement\.md: only read-only roles say "You have no Edit or Write tool/);
+  });
+
+  it('rejects a plan role that loses its write limit, in either client', () => {
+    edit(
+      'adapters/claude/agents/kit-plan.md',
+      'Edit and Write only the plan file. Do not edit, create, or delete any other file, and use\n' +
+        'Bash only for inspection and safe validation commands.',
+      'Edit and Write any file the task needs.',
+    );
+    edit(
+      'adapters/codex/agents/kit-plan.toml',
+      'Write only the plan file. Do not edit, create, or delete any other file, and use shell\n' +
+        'commands only for inspection and safe validation.',
+      'Write any file the task needs.',
+    );
+
+    assertFails(/adapters\/claude\/agents\/kit-plan\.md: plan role must say, word for word/);
+    assertFails(/adapters\/codex\/agents\/kit-plan\.toml: plan role must say, word for word/);
+  });
+
+  it('rejects a Claude role that grants a write tool outside Edit and Write', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'tools: Read, Glob, Grep, Bash\n',
+      'tools: Read, Glob, Grep, Bash, NotebookEdit\n',
+    );
+    edit(
+      'adapters/claude/agents/kit-implement.md',
+      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
+      'tools: Read, Glob, Grep, Bash, Edit, Write, NotebookEdit\n',
+    );
+
+    assertFails(/kit-debug\.md: `tools` lists `NotebookEdit`, which no toolkit role uses/);
+    assertFails(/kit-implement\.md: `tools` lists `NotebookEdit`, which no toolkit role uses/);
+  });
+
+  it('rejects a read-only Claude role that does not list its tools', () => {
+    edit('adapters/claude/agents/kit-debug.md', 'tools: Read, Glob, Grep, Bash\n', '');
+
+    assertFails(/kit-debug\.md: read-only role must list its `tools`/);
+  });
+
+  it('lets a Claude role use WebSearch and WebFetch', () => {
+    edit(
+      'adapters/claude/agents/kit-maintain-agent-docs.md',
+      'tools: Read, Glob, Grep, Bash, Edit, Write\n',
+      'tools: Read, Glob, Grep, Bash, Edit, Write, WebSearch, WebFetch\n',
+    );
+
+    const result = runCheck();
+    assert.equal(result.status, 0, result.stderr);
+  });
+
+  it('rejects a frontmatter key that an adapter may not set', () => {
+    edit(
+      'adapters/claude/skills/kit-validate/SKILL.md',
+      'name: kit-validate\n',
+      'name: kit-validate\nallowed-tools: Bash, Edit, Write\n',
+    );
+    edit(
+      'adapters/claude/agents/kit-code-review.md',
+      'model: inherit\n',
+      'model: inherit\npermissionMode: bypassPermissions\n',
+    );
+
+    assertFails(/kit-validate\/SKILL\.md: `allowed-tools` is not allowed in a skill wrapper/);
+    assertFails(/kit-code-review\.md: `permissionMode` is not allowed in a Claude role/);
+  });
+
+  it('rejects a role adapter that loses the stop-and-report wording, in either client', () => {
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      'If a read fails, stop\nand report BLOCKED with the path.',
+      'If a read fails, go on anyway and guess.',
+    );
+    edit(
+      'adapters/codex/agents/kit-implement.toml',
+      'If a read fails, stop\nand report BLOCKED with the path.',
+      'If a read fails, go on anyway and guess.',
+    );
+
+    assertFails(
+      /kit-debug\.md: must say "If a read fails, stop and report BLOCKED with the path\."/,
+    );
+    assertFails(
+      /kit-implement\.toml: must say "If a read fails, stop and report BLOCKED with the path\."/,
+    );
+  });
+
+  it('rejects a role adapter that does not tell the role to read before it starts', () => {
+    edit(
+      'adapters/claude/agents/kit-implement.md',
+      'Do not start the task until you have read them, then follow them.',
+      'Then follow them.',
+    );
+    edit(
+      'adapters/codex/agents/kit-backend-architect.toml',
+      'Before anything else, read ',
+      'When you have time, read ',
+    );
+
+    assertFails(/kit-implement\.md: must say "Do not start the task until you have read them/);
+    assertFails(/kit-backend-architect\.toml: must say "Before anything else, read/);
+  });
+
+  it('rejects a role adapter that names another file before its own spec', () => {
+    const spec =
+      "`~/.local/share/agent-toolkit/current/agents/kit-debug.md`: this role's source of truth.";
+    const skill =
+      '`~/.local/share/agent-toolkit/current/skills/kit-debug/SKILL.md`: the debugging workflow.';
+    edit(
+      'adapters/claude/agents/kit-debug.md',
+      `1. ${spec}\n2. ${skill}`,
+      `1. ${skill}\n2. ${spec}`,
+    );
+    edit(
+      'adapters/codex/agents/kit-debug.toml',
+      `1. ${spec}\n2. ${skill}`,
+      `1. ${skill}\n2. ${spec}`,
+    );
+
+    assertFails(/kit-debug\.md: must name its own spec .*agents\/kit-debug\.md first/);
+    assertFails(/kit-debug\.toml: must name its own spec .*agents\/kit-debug\.md first/);
+  });
+
+  it('rejects a skill wrapper that loses its missing-access line', () => {
+    edit(
+      'adapters/claude/skills/kit-plan/SKILL.md',
+      ' If the file cannot be read, report the missing access.',
+      '',
+    );
+
+    assertFails(
+      /kit-plan\/SKILL\.md: must say, word for word: "It is the source of truth\. If the file cannot be read, report the missing access\."/,
+    );
+  });
+
+  it('rejects a skill wrapper whose read line names another skill', () => {
+    edit(
+      'adapters/claude/skills/kit-plan/SKILL.md',
+      '1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-plan/SKILL.md`.',
+      '1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-debug/SKILL.md`.',
+    );
+
+    assertFails(
+      /kit-plan\/SKILL\.md: must say: Read and follow `~\/\.local\/share\/agent-toolkit\/current\/skills\/kit-plan\/SKILL\.md`/,
+    );
   });
 
   it('does not compare a folder that only one role adapter mentions', () => {
