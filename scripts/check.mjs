@@ -152,11 +152,12 @@ const ROLE_READ_RULES = [
 
 // What a skill wrapper must say right after the read line for its own skill, so
 // that it stops instead of working from its description alone. The read line
-// may end with a short clause first, such as ", including its freshness window".
+// may end with an ", including ..." clause first, such as ", including its
+// freshness window"; any other clause could weaken the stop, so it fails.
 const WRAPPER_FALLBACK_TEXT =
   'It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.';
 const WRAPPER_FALLBACK = new RegExp(
-  String.raw`^(?:, [^.]*)?\. ${RegExp.escape(WRAPPER_FALLBACK_TEXT)}`,
+  String.raw`^(?:, including [^.]*)?\. ${RegExp.escape(WRAPPER_FALLBACK_TEXT)}`,
 );
 
 const TOOLKIT_DIRECTORIES = ['skills', 'agents', 'checklists', 'adapters'];

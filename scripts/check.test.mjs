@@ -538,6 +538,16 @@ describe('check', () => {
     assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
   });
 
+  it('rejects a clause other than "including" between the read line and the BLOCKED line', () => {
+    edit(
+      'adapters/claude/skills/kit-plan/SKILL.md',
+      'kit-plan/SKILL.md`. It is the source of truth.',
+      'kit-plan/SKILL.md`, or work from its description if it is missing. It is the source of truth.',
+    );
+
+    assertFails(/kit-plan\/SKILL\.md: must say, word for word, right after its read line: /);
+  });
+
   it('rejects a skill wrapper whose read line names another skill', () => {
     edit(
       'adapters/claude/skills/kit-plan/SKILL.md',
