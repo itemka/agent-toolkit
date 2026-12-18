@@ -88,6 +88,10 @@ How it stays safe:
   never linked as a whole.
 - It checks every destination before it writes anything. If one already exists and is not in the
   manifest, it stops and changes nothing, and lists every blocked destination.
+- It installs only skills and roles whose names start with `kit-`, as they are on disk in your
+  clone, tracked by Git or not. It skips any other name and says so, so a draft never goes live in
+  your projects. `npm run check` reads only tracked files, so keep a `kit-` draft you have not
+  added and checked out of the clone you install from.
 - It checks paths, not names. Claude Code and Codex know a role by its `name` field, so a role of
   yours in a file with another name can still use a `kit-` name. Check your own roles for a
   duplicate name.

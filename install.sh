@@ -27,6 +27,9 @@
 #     line that names any other path stops the run.
 #   - Each skill and role is linked on its own. A shared folder is never linked
 #     as a whole.
+#   - Only skills and roles whose names start with kit- are installed, as they
+#     are on disk in the checkout, tracked by Git or not. Any other name is
+#     skipped with a note, so a draft stays out of every project.
 #   - A non-empty CLAUDE.md or AGENTS.md is left alone; the import line to add
 #     is printed instead.
 #
@@ -51,7 +54,8 @@ Code and Codex folders in your home directory. It makes symbolic links, and
 copies the Codex role files because Codex does not load linked ones. Run it
 again after you pull a change that adds, removes, or renames a skill or role,
 or changes a Codex role file. It also removes the links and copies of skills
-and roles that the toolkit no longer has.
+and roles that the toolkit no longer has. It installs only skills and roles
+whose names start with kit-, as they are on disk, and skips any other name.
 
 Options:
   --tool NAME   Set up claude, codex, or both (default: both).
@@ -286,6 +290,17 @@ current_is_checkout() {
   [[ $resolved == "$CHECKOUT" ]]
 }
 
+# True for a name that starts with kit-, as every skill and role of the toolkit
+# does. Anything else in the checkout is not the toolkit's, for example a draft,
+# so it stays out of the plan and a note names it. An earlier install of such a
+# name is removed like any other entry the toolkit no longer has.
+toolkit_name() {
+  local path=${1%/} name=$2
+  [[ $name == kit-* ]] && return 0
+  say "Skipped ${path#"$CHECKOUT"/}: the name does not start with kit-."
+  return 1
+}
+
 build_plan() {
   local path name
   : >"$PLAN"
@@ -299,12 +314,14 @@ build_plan() {
       [[ -f $path/SKILL.md ]] || continue
       name=${path%/}
       name=${name##*/}
+      toolkit_name "$path" "$name" || continue
       check_name "$name"
       add_row claude hard "$HOME/.claude/skills/$name" "$CURRENT/adapters/claude/skills/$name"
     done
     for path in "$CHECKOUT"/adapters/claude/agents/*.md; do
       [[ -f $path ]] || continue
       name=${path##*/}
+      toolkit_name "$path" "$name" || continue
       check_name "$name"
       add_row claude hard "$HOME/.claude/agents/$name" "$CURRENT/adapters/claude/agents/$name"
     done
@@ -316,12 +333,14 @@ build_plan() {
       [[ -f $path/SKILL.md ]] || continue
       name=${path%/}
       name=${name##*/}
+      toolkit_name "$path" "$name" || continue
       check_name "$name"
       add_row codex hard "$HOME/.agents/skills/$name" "$CURRENT/skills/$name"
     done
     for path in "$CHECKOUT"/adapters/codex/agents/*.toml; do
       [[ -f $path ]] || continue
       name=${path##*/}
+      toolkit_name "$path" "$name" || continue
       check_name "$name"
       # Codex does not load a symlinked role file.
       add_row codex copy "$HOME/.codex/agents/$name" "$CURRENT/adapters/codex/agents/$name"
