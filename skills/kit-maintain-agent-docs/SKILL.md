@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-18'
+  last-reviewed: '2026-12-21'
 ---
 
 # Maintain Agent Docs
@@ -103,8 +103,8 @@ Run this when the change touches AI-agent guidance (`AGENTS.md`, `CLAUDE.md`, `.
    - Know what a tool-native frontmatter field does before adding it to an adapter, because the same-sounding field differs by surface. On a **skill**, `allowed-tools` pre-approves tools so they run without a permission prompt; it grants rather than restricts, and `disallowed-tools` is the restricting field. On a **subagent**, `tools` is the opposite: an allowlist that replaces the inherited set, with `disallowedTools` applied before it. Confusing the two either leaves a reviewer agent able to write or silently strips tools it needs.
 10. Preserve discovery contracts:
     - Codex and Claude both discover skills by directory location; keep the canonical skill folder and its Claude wrapper (if any) aligned when adding or renaming a skill.
-    - In Claude Code, skill descriptions are loaded before full bodies. Each one is cut at a length cap, and in a large skill set whole descriptions are dropped, least-used skills first, so keep the first sentence specific and the name descriptive.
-    - Codex CLI 0.176.0 and later lists only skill names and locations by default and picks a skill when its name matches the task, so give each skill a name that says what it does.
+    - In Claude Code, skill descriptions are loaded before full bodies. Each one is cut at a length cap, and in a large skill set whole descriptions are dropped, least-used skills first, so keep the first sentence specific and the name descriptive. Checked 2026-12.
+    - Codex CLI 0.176.0 and later lists only skill names and locations by default and picks a skill when its name matches the task, so give each skill a name that says what it does. Checked 2026-12.
     - In Claude Code, a skill's `name` field sets its slash command, and the directory name also invokes it.
     - A skill is a directory whose entrypoint is `SKILL.md`. A flat `.md` file dropped into a skills directory registers nothing. Flat-file commands are the older form of the same surface and a skill wins a name collision with a command, so prefer skills.
     - A subagent file whose opening `---` is not the first line, or that has no `name`, is skipped as documentation and never reported; a malformed `name` or a missing `description` reaches only the debug log. Because every one of these fails silently at runtime, a check should assert them: the toolkit's `npm run check` does for toolkit adapters, and a project can use its own adapter check if it has one. Run it after editing `.claude/agents/`, and do not rely on noticing the agent is missing.
@@ -129,7 +129,8 @@ the same cases without it. That comparison answers two questions a single run ca
 the skill has been **outgrown** — the base model now passes the cases unaided, so the skill is
 cost without benefit — and whether a new model has caused a **regression**. Do not reach for
 `claude plugin eval` here: it evaluates a plugin, not a project skill under `.claude/skills/`,
-and its case format is deliberately not interchangeable with `evals/evals.json`.
+and its case format is deliberately not interchangeable with `evals/evals.json`. Checked
+2026-12.
 
 ## Safety Rules
 

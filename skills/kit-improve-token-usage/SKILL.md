@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-16'
+  last-reviewed: '2026-12-21'
 ---
 
 # Improve Token Usage
@@ -117,8 +117,8 @@ paths stay synchronous.
   loads every time. Prefer it over `wc -l` when ranking skills for removal, and
   treat a high-cost never-invoked skill as the first candidate. It needs a
   terminal session on the machine running Claude Code (not Remote Control), and
-  prints as text under `-p`. For other tools, or when it is unavailable, fall
-  back to file-size evidence and say which was used.
+  prints as text under `-p`. Checked 2026-12. For other tools, or when it is
+  unavailable, fall back to file-size evidence and say which was used.
 - Every finding needs concrete file or folder references, with line numbers
   when useful.
 - Do not bulk-read dependency folders, generated output, or binary assets
