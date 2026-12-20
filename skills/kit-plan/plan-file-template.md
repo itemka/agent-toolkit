@@ -42,7 +42,9 @@ numbering continuous across headings, and omit unused headings.
 
 Mark a step [P] only when it can run in parallel with other [P] steps without
 shared-file conflicts or dependency ordering. Add "Depends on: Step N" only when
-an earlier step must finish first.
+an earlier step must finish first. Add "Needs approval: <why>" only to a step
+that includes destructive actions, broad rewrites, dependency upgrades, or risky
+migrations.
 -->
 
 ### Area
@@ -50,6 +52,7 @@ an earlier step must finish first.
 - [ ] Step 1 - <imperative action>
   - Files: path/a, path/b
   - Depends on: Step N
+  - Needs approval: <why>
   - Validate: <command or manual check> -> <expected evidence>
   - Done when: <observable acceptance condition>
 
