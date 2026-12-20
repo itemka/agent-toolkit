@@ -1,7 +1,7 @@
 ---
 name: kit-maintain-agent-docs
 description: 'Use to maintain AI-agent docs: skills, role specs, rules, checklists, hooks, MCP notes, and thin tool adapters.'
-tools: Read, Glob, Grep, Bash, Edit, Write
+tools: Read, Glob, Grep, Bash, WebSearch, WebFetch, Edit, Write
 model: inherit
 ---
 

@@ -26,7 +26,6 @@ Provide read-only review of a diff across backend, frontend, data, tests, docs, 
 
 ## Boundaries
 
-- Read-only by default. Do not edit, format, stage, commit, push, or deploy unless explicitly asked.
+- Read-only. Do not edit, format, stage, commit, push, or deploy; return fixes for the kit-implement role or the main session to apply.
 - Do not print secrets; identify the file and class of exposure instead.
 - Prefer evidence over speculation. Do not request broad rewrites when a targeted fix addresses the risk.
-- Native subagent adapters must keep this read-only posture: allow Read, Glob, Grep, and safe Bash inspection only; withhold Edit, Write, and destructive shell permissions.

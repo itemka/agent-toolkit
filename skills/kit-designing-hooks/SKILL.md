@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-15'
+  last-reviewed: '2026-12-18'
 ---
 
 # Designing Hooks
@@ -40,7 +40,7 @@ Decide the mechanism before the lifecycle point.
 
 - **A rule that must hold every run belongs in a hook or in client-enforced settings.** The trigger is consequence, not preference: one failure that is irreversible, breaks the build, or crosses the whole team. Wording such as "must always" or "needs a guarantee" points at the same thing.
 - **A recoverable preference belongs in instructions.** When a miss is cheap to undo, an always-on rule or a skill instruction is enough, and a hook is unjustified complexity.
-- **Read the timing before reaching for determinism.** A tool-event hook fires around a tool call, so it can gate an action but cannot shape what the agent writes. Prompt- and session-event hooks can inject context — for example, a prompt-submit hook that adds git status to every prompt — but injected context steers generation without guaranteeing it. Standing conventions that must guide generation belong in always-loaded context; hooks guarantee a gate.
+- **Read the timing before reaching for determinism.** A tool-event hook fires around a tool call, so it can gate an action. Tool-, prompt-, and session-event hooks can also inject context that the model reads next — for example, a prompt-submit hook that adds git status to every prompt, or a post-tool hook that says an edited file is generated (`additionalContext` in Claude Code and Codex) — but injected context steers generation without guaranteeing it. Standing conventions that must guide generation belong in always-loaded context; hooks guarantee a gate.
 - **Deciding the next action is not enforcement.** When the open question is what the agent should do next, return the tool result and let the model reason about it. Branching in hook code on tool output replaces the agent loop instead of guarding it.
 
 ## Lifecycle Placement

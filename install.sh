@@ -128,8 +128,9 @@ parse_args() {
   return 0
 }
 
-# The installer writes only to ~/.claude and ~/.codex, so a client that reads
-# another configuration folder would not see the links.
+# The installer writes Claude Code files only to ~/.claude, and Codex files only
+# to ~/.codex and ~/.agents/skills, so a client that reads another configuration
+# folder would not see them.
 reject_custom_dir() {
   local variable=$1 value=$2 default=$3
   [[ -n $value ]] || return 0

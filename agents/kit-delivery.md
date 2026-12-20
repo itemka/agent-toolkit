@@ -12,13 +12,13 @@ Prepare a clean handoff for commits, PR descriptions, validation notes, risks, a
 
 ## Pairs With
 
-- [kit-commit-preparation skill](../skills/kit-commit-preparation/SKILL.md) — commit grouping and Conventional Commit guidance.
+- [kit-commit-preparation skill](../skills/kit-commit-preparation/SKILL.md) — commit grouping and commit message guidance.
 - [kit-pr-description skill](../skills/kit-pr-description/SKILL.md) — PR title, summary, changes list, and rules for extra sections.
 - [pr-readiness checklist](../checklists/pr-readiness.md)
 
 ## Output Contributions
 
-- Conventional Commit message suggestions.
+- Commit message suggestions in the project's convention, or Conventional Commits when it has none.
 - PR title, summary, and changes list, following the PR skill's rules for extras.
 - Validation, risks, rollback, and follow-ups in the handoff when needed.
 - Release notes: outcome-focused entries describing user-visible change for a reader who did not review the diff, grouped by area, covering only completed work. Use [kit-pr-description](../skills/kit-pr-description/SKILL.md) for reviewer-facing PR text instead.

@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-15'
+  last-reviewed: '2026-12-18'
 ---
 
 # Commit Preparation
@@ -40,19 +40,20 @@ Turn a current diff into logical commit guidance and handoff notes.
 
 ## Workflow
 
-1. Inspect git status.
-2. If the user asks for staged changes, use only `git diff --cached`; otherwise compare staged and unstaged changes explicitly.
-3. Group changes logically and call out unrelated groups; recommend separate commits when the diff crosses unrelated logical changes.
-4. Use [conventional-commits](conventional-commits.md) for commit type, scope, subject, and breaking-change guidance.
-5. Suggest one or more Conventional Commit messages.
-6. Keep the commit subject as a single Conventional Commit title; when a body is useful, use [commit-message-template](commit-message-template.md).
-7. Add a commit body only when it adds information the subject cannot carry; skip the body for single-purpose commits with self-explanatory subjects.
-8. If the body mentions more than one important change, prefer concise one-line bullets ordered by importance or logical sequence instead of a paragraph.
-9. For PR text, use [kit-pr-description](../kit-pr-description/SKILL.md) and [pr-readiness checklist](../../checklists/pr-readiness.md); the kit-pr-description Extra Sections rules decide what goes in the PR body.
-10. Keep broader handoff notes outside the PR body. Report validation results, or say they were not provided; include motivation, user-visible changes, internal changes, risks, rollback, migration notes, and follow-ups when relevant.
-11. Call out breaking changes explicitly.
-12. Do not stage, commit, open a PR, tag, or publish unless explicitly requested.
-13. Never push or otherwise mutate remote state from this workflow; if the user asks to push, stop and ask them to use an explicit delivery or GitHub workflow.
+1. Find the project's commit convention: a contributing guide, or a clear style in recent `git log`. When there is one, follow it in place of the Conventional Commits format below.
+2. Inspect git status.
+3. If the user asks for staged changes, use only `git diff --cached`; otherwise compare staged and unstaged changes explicitly.
+4. Group changes logically and call out unrelated groups; recommend separate commits when the diff crosses unrelated logical changes.
+5. Otherwise, use [conventional-commits](conventional-commits.md) for commit type, scope, subject, and breaking-change guidance.
+6. Suggest one or more commit messages in the project's convention, or Conventional Commit messages when it has none.
+7. Keep the commit subject as a single title line in that format; when a body is useful, use [commit-message-template](commit-message-template.md).
+8. Add a commit body only when it adds information the subject cannot carry; skip the body for single-purpose commits with self-explanatory subjects.
+9. If the body mentions more than one important change, prefer concise one-line bullets ordered by importance or logical sequence instead of a paragraph.
+10. For PR text, use [kit-pr-description](../kit-pr-description/SKILL.md) and [pr-readiness checklist](../../checklists/pr-readiness.md); the kit-pr-description Extra Sections rules decide what goes in the PR body.
+11. Keep broader handoff notes outside the PR body. Report validation results, or say they were not provided; include motivation, user-visible changes, internal changes, risks, rollback, migration notes, and follow-ups when relevant.
+12. Call out breaking changes explicitly.
+13. Do not stage, commit, open a PR, tag, or publish unless explicitly requested.
+14. Never push or otherwise mutate remote state from this workflow; if the user asks to push, stop and ask them to use an explicit delivery or GitHub workflow.
 
 ## Output Format
 
@@ -72,7 +73,7 @@ Turn a current diff into logical commit guidance and handoff notes.
 - Keep commit scope accurate and narrow.
 - Do not describe unstaged or untracked files as part of a staged-only commit.
 - Keep commits atomic: one logical change per commit, with the codebase left in a working state.
-- Exclude noise from commit suggestions, including generated files, IDE files, commented-out code, debug statements, and sensitive data.
+- Exclude noise from commit suggestions, such as stray build output, IDE files, commented-out code, debug statements, and sensitive data. Keep generated files that the project tracks on purpose, such as lockfiles or generated API specs.
 
 ## When Not To Use
 

@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-17'
+  last-reviewed: '2026-12-18'
 ---
 
 # Maintain Agent Docs
@@ -65,8 +65,8 @@ Choose the surface from what the instruction has to do, before deciding which fo
 - **Applies to every session and every task** → entry-point instructions (`AGENTS.md`, `CLAUDE.md`). Keep them short, because they load whether or not they apply.
 - **Applies to a file type or area wherever it lives** → a path-scoped rule in the tool's rules directory. Conditional loading is the point; splitting an entry-point file into imports does not reduce context, because imports are inlined eagerly when the file loads. A rule that declares no `paths` is an always-on surface wearing a rule's clothing.
 - **A multi-step procedure run on demand** → a skill.
-- **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files concatenate rather than override, so a project file does not reliably win over a user file and two contradictory instructions have no guaranteed winner. Remove the conflict instead of relying on load order.
-- **Must shape what the agent writes** → always-loaded context. Tool-event hooks fire around tool calls and can gate an action but cannot guide generation. Prompt- and session-event hooks can inject context, which suits dynamic state such as git status rather than a standing convention.
+- **Must hold on every run** → client-enforced settings or a hook. Entry-point instruction files are joined into one context, not merged. In Claude Code no file wins: Claude may follow either of two contradictory instructions. In Codex a file nearer the working directory comes later and overrides earlier guidance, but only as later text in the same prompt. Either way, remove the conflict instead of relying on load order.
+- **Must shape what the agent writes** → always-loaded context. Tool-event hooks fire around tool calls and can gate an action. Like prompt- and session-event hooks, they can also add context that the model reads next (`additionalContext` in Claude Code and Codex), but that context steers without guaranteeing anything, so it suits dynamic state such as git status rather than a standing convention.
 
 ## Freshness Window
 
@@ -99,7 +99,7 @@ Run this when the change touches AI-agent guidance (`AGENTS.md`, `CLAUDE.md`, `.
    - `name` is lowercase, hyphenated, 64 characters or fewer, and contains no XML tags.
    - `description` is non-empty, under 1024 characters, contains no XML tags, and front-loads the key use case and trigger terms.
    - Product-specific fields stay on product-specific surfaces unless deliberately documenting a product-specific skill.
-   - The portable `metadata` block carries `created`, `status`, `portability`, and `last-reviewed` as quoted ISO dates or values. Keep all four keys and bump `last-reviewed` whenever a skill is reviewed or materially changed.
+   - In the toolkit, the portable `metadata` block carries `created`, `status`, `portability`, and `last-reviewed` as quoted ISO dates or values: keep all four keys, and bump `last-reviewed` when you edit a skill. In another project, follow its own convention. A read-only audit reports a stale date instead of changing it.
    - Know what a tool-native frontmatter field does before adding it to an adapter, because the same-sounding field differs by surface. On a **skill**, `allowed-tools` pre-approves tools so they run without a permission prompt; it grants rather than restricts, and `disallowed-tools` is the restricting field. On a **subagent**, `tools` is the opposite: an allowlist that replaces the inherited set, with `disallowedTools` applied before it. Confusing the two either leaves a reviewer agent able to write or silently strips tools it needs.
 10. Preserve discovery contracts:
     - Codex and Claude both discover skills by directory location; keep the canonical skill folder and its Claude wrapper (if any) aligned when adding or renaming a skill.
