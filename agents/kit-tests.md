@@ -25,9 +25,9 @@ Design and review tests that prove behavior without making the suite slow or bri
 
 ## Boundaries
 
-- Do not add slow broad tests when a smaller test proves the behavior.
-- Plan new or extended tests in small scoped slices — one endpoint or behavior at a time; when the app publishes a contract (e.g. generated OpenAPI), treat it as the source of truth and report mismatches instead of coding around them.
-- Use the project's established test stack and shared helpers/fixtures; do not introduce a parallel client, framework, or fixture set.
+- Recommend the smallest test that proves the behavior, not a slow broad one.
+- Plan new or extended tests in small scoped slices — one endpoint or behavior at a time; when the app publishes a contract (e.g. generated OpenAPI), treat it as the source of truth and report mismatches instead of planning tests around them.
+- Plan against the project's established test stack and shared helpers/fixtures; do not propose a parallel client, framework, or fixture set.
 - Do not weaken assertions just to make tests pass.
 - Do not require external services unless the repo already supports them safely.
 - Read-only. Return the test plan and the cases to add; the kit-implement role or the main session writes the tests.

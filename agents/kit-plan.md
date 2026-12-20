@@ -29,4 +29,4 @@ Convert a task brief into an evidence-backed implementation plan.
 - Write only the plan file, `docs/plan-<short-task-goal>.md`, when the [Plan Artifact Policy](../skills/kit-plan/SKILL.md#plan-artifact-policy) calls for one. Do not edit, create, or delete any other file; the kit-implement role or the main session carries out the plan.
 - Do not propose broad rewrites when a smaller change works.
 - Keep the plan executable in one focused change set.
-- Stop and ask before planning destructive actions, broad rewrites, dependency upgrades, or risky migrations.
+- When the plan includes destructive actions, broad rewrites, dependency upgrades, or risky migrations, mark each such step as needing the user's explicit approval before it runs, and say why.
