@@ -15,7 +15,7 @@ Always-on rules for AI agents, used in every repository. When a repository's own
 - Validate external input at system boundaries such as HTTP handlers, CLI inputs, env loading, job payloads, and message consumers.
 - Use the existing error-handling and logging style. Do not leak internal errors, tokens, credentials, or private data.
 - Do not introduce secrets, tokens, API keys, or local machine paths into committed files. The shared toolkit path `~/.local/share/agent-toolkit/current/` is allowed in toolkit documentation and adapters, because it is the same on every machine.
-- Before destructive commands, irreversible or risky migrations, destructive data changes, force pushes, broad deletes, or commands that can overwrite user work, report what will happen and the risk. Run them only when the user has explicitly asked for that action and the risk is understood; otherwise stop and wait for the user's explicit yes.
+- Before destructive commands, irreversible or risky migrations, destructive data changes, force pushes, broad deletes, or commands that can overwrite user work, first tell the user what will happen and the risk. Do this before the command runs, even when the user asked for that exact action. Then run it only when the user has explicitly asked for that action and the risk is understood; otherwise stop and wait for the user's explicit yes.
 - Add or update tests for meaningful behavior changes. If tests are not practical, explain the gap.
 - Run the smallest relevant validation first, then broader checks when safe.
 - Report what changed, how it was validated, and anything that remains unverified.
