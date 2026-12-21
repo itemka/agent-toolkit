@@ -5,7 +5,7 @@ metadata:
   created: '2026-04-25'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-18'
+  last-reviewed: '2026-12-21'
 ---
 
 # Plan
@@ -130,7 +130,7 @@ Run each affected validation block before PR or handoff. Stop and report the fir
 5. Inspect relevant code, tests, docs, scripts, and existing patterns before writing implementation steps.
 6. Identify scope, non-goals, constraints, risks, affected contracts, rollback concerns, and likely test scope.
 7. For architecture decisions, compare options, trade-offs, affected boundaries, implementation implications, rollback concerns, and validation proof points.
-8. Break the work into small implementation steps. Each step must include an action, files, validation evidence, and done-when acceptance. Add `[P]` and `Depends on` only where useful.
+8. Break the work into small implementation steps. Each step must include an action, files, validation evidence, and done-when acceptance. Add `[P]` and `Depends on` only where useful. Add `Needs approval` with the reason to each step that includes destructive actions, broad rewrites, dependency upgrades, or risky migrations.
 9. Define validation commands and expected evidence at the step, area, or final boundary according to Validation Policy.
 10. Self-review the plan: no placeholder language, no vague "handle appropriately" steps, consistent names and types, and every step actionable as written.
 11. If file-backed, set `Created`, `Last updated`, and `Current step`, then pause for user review before implementation unless the user already asked to continue.
@@ -145,7 +145,7 @@ Use this when the user asks to implement a plan or continue with the next step. 
 4. Validate according to Validation Policy.
 5. Tick completed steps and update `Status` with the next current step and `Last updated`.
 6. Run every affected validation block before PR, handoff, or final response.
-7. Stop and ask before destructive actions, broad rewrites, dependency upgrades, risky migrations, or scope expansion.
+7. Stop and ask before destructive actions, broad rewrites, dependency upgrades, risky migrations, scope expansion, or any step marked `Needs approval`.
 8. Do not edit implementation files unless the user asked to move from planning into implementation.
 
 ## Output Format

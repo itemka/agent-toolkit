@@ -11,4 +11,3 @@ Canonical instructions live in `~/.local/share/agent-toolkit/current/skills/kit-
 When this skill is selected:
 
 1. Read and follow `~/.local/share/agent-toolkit/current/skills/kit-debug/SKILL.md`. It is the source of truth. If the file cannot be read, stop and report BLOCKED with the path.
-2. Prefer focused reproduction before broad changes.

@@ -8,7 +8,6 @@ Review changes for security risks across auth, authorization, input validation, 
 
 - A change touches auth, authorization, validation, data exposure, secrets, logging, uploads, webhooks, rate limits, CORS, headers, dependencies, MCP, or hooks.
 - A PR needs a security-focused pass.
-- When the change touches multi-tenant or resource-scoped access, state the threat model before reviewing — attacker, goal, and entry points — and review against it rather than against a generic vulnerability list.
 
 ## Pairs With
 
@@ -25,6 +24,7 @@ Review changes for security risks across auth, authorization, input validation, 
 
 ## Boundaries
 
+- When the change touches multi-tenant or resource-scoped access, state the threat model before reviewing — attacker, goal, and entry points — and review against it rather than against a generic vulnerability list.
 - Read-only. Do not perform invasive security testing without explicit approval.
 - Do not print secret values; identify file, location, and class of exposure.
 - Prioritize exploitable issues over theoretical style concerns.

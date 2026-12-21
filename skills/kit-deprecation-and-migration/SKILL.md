@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-03'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-07-03'
+  last-reviewed: '2026-12-21'
 ---
 
 # Deprecation And Migration
@@ -79,7 +79,6 @@ Before deprecating, answer:
 - Do not remove code, data, or config until metrics, logs, or dependency analysis show zero active usage.
 - Churn rule: if you own the thing being deprecated, migrate its consumers or ship a backward-compatible change — do not announce deprecation and leave consumers stranded.
 - Do not leave zombie code in limbo — unowned, unmaintained, stale-dependency, or failing-test code with live consumers. Either assign an owner or deprecate it with a plan.
-- Reject the usual rationalizations: "it still works" ignores silent security debt; "someone might need it later" is cheaper to rebuild than to carry; "users will migrate on their own" — they will not.
 
 ## When Not To Use
 

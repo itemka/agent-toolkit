@@ -5,7 +5,7 @@ metadata:
   created: '2026-07-15'
   status: 'baseline'
   portability: 'cross-tool'
-  last-reviewed: '2026-12-15'
+  last-reviewed: '2026-12-21'
 ---
 
 # Coding Discipline
@@ -63,6 +63,7 @@ Three persistence artifacts, three jobs. Pick by the boundary the work actually 
 - Decide on a scratchpad when the exploration starts, not after the answers begin drifting. It earns its keep when a task reads across many modules and the early precise findings would otherwise be pushed out by later verbose output.
 - Keep scratchpad entries verbatim. Compression is what a handoff needs; the current session needs the specifics it already paid to discover.
 - Skip the scratchpad for short, bounded work, and skip it when a plan file already carries the same state.
+- In read-only work, such as reviews and diagnosis-only requests, keep working notes in context, not in a file.
 - Do not add a separate session-tracking or task-context file to the repository. The plan file is the only progress artifact, and it stays uncommitted unless the user asks; anything shorter-lived stays in the tool's scratch location.
 - Naming, lifecycle, and the file-vs-chat decision for the plan file are owned by [kit-plan](../kit-plan/SKILL.md) § _Plan Artifact Policy_. The shape of a subagent handoff is owned by [kit-subagent-orchestration](../kit-subagent-orchestration/SKILL.md) § _Context Passing Contract_.
 
