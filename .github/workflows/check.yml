@@ -89,7 +89,7 @@ jobs:
         run: echo "::notice::SONAR_TOKEN is not set, so the SonarCloud scan is skipped."
       - name: SonarCloud scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         with:
           args: >
             -Dsonar.qualitygate.wait=true
